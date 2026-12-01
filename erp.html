@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6YTMc2JQtDZx0Trg4kZoeoUW6xwTgtg/exec
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -33,7 +32,7 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
   }
   .header {
     background: #fff;
-    padding: 14px 24px;
+    padding: 12px 24px;
     border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
@@ -41,15 +40,17 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
     flex-wrap: wrap;
     gap: 12px;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .logo-badge {
-    width: 44px; height: 44px; border-radius: 12px;
-    background: linear-gradient(135deg, #0096c7, #023e8a);
-    color: #fff; font-weight: 800; display: grid; place-items: center;
-    font-size: 16px;
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .school-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary);
+    background: #fff;
   }
-  .brand h1 { margin: 0; font-size: 19px; color: #0f172a; }
-  .brand p { margin: 0; font-size: 11px; color: var(--primary); font-weight: 700; letter-spacing: 0.5px; }
+  .brand h1 { margin: 0; font-size: 20px; color: #0f172a; }
+  .brand p { margin: 2px 0 0; font-size: 11px; color: var(--primary); font-weight: 700; letter-spacing: 0.5px; }
 
   .container { max-width: 1260px; margin: 22px auto; padding: 0 16px; }
 
@@ -178,11 +179,27 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
     color: #fff;
     padding: 10px 8px;
   }
-  .id-top h4 { margin: 0; font-size: 13px; letter-spacing: 0.3px; }
-  .id-top p { margin: 2px 0 0; font-size: 9.5px; opacity: 0.9; }
+  .id-top-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .id-card-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+    border: 1.5px solid #fff;
+    flex-shrink: 0;
+  }
+  .id-top h4 { margin: 0; font-size: 11.5px; letter-spacing: 0.2px; line-height: 1.2; }
+  .id-top p { margin: 2px 0 0; font-size: 8.5px; opacity: 0.9; }
   .id-tag {
     background: #f59e0b; color: #fff; font-size: 10px; font-weight: 800;
-    padding: 2px 10px; display: inline-block; border-radius: 99px; margin-top: 5px;
+    padding: 2px 10px; display: inline-block; border-radius: 99px; margin-top: 6px;
   }
   .id-photo {
     width: 82px; height: 82px; border-radius: 12px; object-fit: cover;
@@ -210,8 +227,24 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
     background: #fff; width: 100%; max-width: 560px; border-radius: 12px;
     padding: 24px; border: 2px solid #023e8a;
   }
-  .receipt-header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 14px; }
-  .receipt-header h2 { margin: 0; color: #023e8a; font-size: 20px; }
+  .receipt-header { 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 14px; 
+    text-align: left; 
+    border-bottom: 2px dashed #cbd5e1; 
+    padding-bottom: 12px; 
+    margin-bottom: 14px; 
+  }
+  .receipt-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #023e8a;
+  }
+  .receipt-header h2 { margin: 0; color: #023e8a; font-size: 19px; }
   .receipt-header p { margin: 3px 0; font-size: 12px; color: #475569; }
   .receipt-row { display: flex; justify-content: space-between; margin: 7px 0; font-size: 14px; }
 
@@ -232,7 +265,7 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
 
 <div class="header">
   <div class="brand">
-    <div class="logo-badge">SM</div>
+    <img src="logo.jpg" alt="Sri Maruthi Pre Primary School Logo" class="school-logo" onerror="this.style.display='none'" />
     <div>
       <h1>Sri Maruthi Pre Primary School</h1>
       <p>SCHOOL ERP, ID CARD & CLOUD SYNC SYSTEM</p>
@@ -514,9 +547,12 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
 <div id="receiptModal" class="modal-backdrop">
   <div class="receipt-box" id="receiptPrintBox">
     <div class="receipt-header">
-      <h2>SRI MARUTHI PRE PRIMARY SCHOOL</h2>
-      <p>7th Ward, Kudligi Road, Mariyammanahalli, Hosapete Tq, Vijayanagara Dist</p>
-      <p>Phone: +91 9740109940 | <strong>OFFICIAL FEE RECEIPT</strong></p>
+      <img src="logo.jpg" alt="Logo" class="receipt-logo" onerror="this.style.display='none'" />
+      <div>
+        <h2>SRI MARUTHI PRE PRIMARY SCHOOL</h2>
+        <p>7th Ward, Kudligi Road, Mariyammanahalli, Hosapete Tq, Vijayanagara Dist</p>
+        <p>Phone: +91 9740109940 | <strong>OFFICIAL FEE RECEIPT</strong></p>
+      </div>
     </div>
     <div id="receiptContent"></div>
     <div class="no-print" style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
@@ -529,6 +565,7 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
 <script>
   const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='%23e0f2fe'/><text x='50%' y='55%' font-size='36' text-anchor='middle' fill='%230284c7' font-family='Arial'>SM</text></svg>";
   const DB_KEY = 'maruthi_school_erp_v2';
+  const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6YTMc2JQtDZx0Trg4kZoeoUW6xwTgtg/exec';
 
   let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
     students: [
@@ -537,8 +574,12 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
     attendance: {},
     fees: [],
     ledger: [],
-    scriptUrl: ''
+    scriptUrl: DEFAULT_SCRIPT_URL
   };
+
+  if (!db.scriptUrl) {
+    db.scriptUrl = DEFAULT_SCRIPT_URL;
+  }
 
   function saveDB() {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -549,7 +590,7 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
   document.getElementById('attDate').value = today;
   document.getElementById('feeDate').value = today;
   document.getElementById('accDate').value = today;
-  document.getElementById('scriptUrl').value = db.scriptUrl || '';
+  document.getElementById('scriptUrl').value = db.scriptUrl;
 
   function switchTab(tabName, btn) {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -562,7 +603,6 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
     if (tabName === 'accounts') renderAccounts();
   }
 
-  // Compress uploaded photo so LocalStorage & Google Sheets stay fast
   function compressImage(file) {
     return new Promise((resolve) => {
       if (!file) return resolve('');
@@ -658,8 +698,13 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
         box.innerHTML += `
           <div class="id-card">
             <div class="id-top">
-              <h4>SRI MARUTHI PRE PRIMARY SCHOOL</h4>
-              <p>7th Ward, Kudligi Road, Mariyammanahalli</p>
+              <div class="id-top-header">
+                <img src="logo.jpg" alt="Logo" class="id-card-logo" onerror="this.style.display='none'" />
+                <div>
+                  <h4>SRI MARUTHI PRE PRIMARY SCHOOL</h4>
+                  <p>7th Ward, Kudligi Road, Mariyammanahalli</p>
+                </div>
+              </div>
               <div class="id-tag">STUDENT ID 2026–27</div>
             </div>
             <img src="${s.photo || DEFAULT_AVATAR}" class="id-photo" />
@@ -917,39 +962,6 @@ https://script.google.com/macros/s/AKfycbzAItMgucjWaEFviMWs-58IhvcJx8NWG9icRip6Y
 
   renderStudents();
   updateStats();
-const GOOGLE_SCRIPT_URL = "YOUR_COPIED_WEB_APP_URL_HERE";
-
-// 1. ಡೇಟಾ ಅಪ್‌ಡೇಟ್ ಆದಾಗ Google Sheet ಗೆ ಕಳುಹಿಸಲು
-async function syncToGoogleSheet(erpData) {
-  try {
-    await fetch(GOOGLE_SCRIPT_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sheetName: "ERP_Backup",
-        payload: erpData
-      })
-    });
-    console.log("Synced to Google Sheet");
-  } catch (error) {
-    console.error("Sync failed:", error);
-  }
-}
-
-// 2. ಪೇಜ್ ಓಪನ್ ಆದಾಗ Google Sheet ನಿಂದ ಲೇಟೆಸ್ಟ್ ಡೇಟಾ ತರಲು
-async function loadFromGoogleSheet() {
-  try {
-    const response = await fetch(`${GOOGLE_SCRIPT_URL}?sheet=ERP_Backup`);
-    const result = await response.json();
-    if (result.status === "success" && result.data) {
-      return result.data;
-    }
-  } catch (error) {
-    console.error("Load failed:", error);
-  }
-  return null;
-}
 </script>
 </body>
 </html>

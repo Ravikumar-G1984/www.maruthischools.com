@@ -1,12 +1,7 @@
-# Sri Maruthi Pre Primary School — Website, Cloud ERP & Progress Card Server
+# Sri Maruthi Pre Primary School — Full School ERP & Supabase Cloud Sync
 
-## Folder Structure
-- `package.json` — Node.js server dependencies (`express`, `cors`)
-- `server.js` — Backend server with persistent JSON storage (`school_database.json`) & `/api/sync` endpoint
-- `public/index.html` — Full frontend website, 9-module School ERP, Progress Card generator (PDF & Print), Signature upload, Show/Hide controls, and Google Sheets live sync
-
-## Deploy on Render / Server
-1. Upload this folder to GitHub.
-2. Create a Web Service on Render:
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
+## ಒಳಗೊಂಡಿರುವ ಮಾಡ್ಯೂಲ್‌ಗಳು (Included Modules)
+1. **Admin Login (`admin` / `maruthi123`)**: ಪೂರ್ಣ ನಿಯಂತ್ರಣ — Admission ಅನುಮೋದನೆ, Student ದಾಖಲಾತಿ, Examination ಅಂಕಗಳು, Report Card ಪ್ರಿಂಟ್, Fees Details, Live Notices ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾವಣೆ.
+2. **Teachers Login (`teacher` / `teacher123`)**: Student Admissions, Examination Marks ಎಂಟ್ರಿ ಮತ್ತು Report Card ಜನರೇಷನ್.
+3. **Parents Login (Roll No + Registered Mobile, ಉದಾ: `SM01` / `9876543210`)**: ಮಗುವಿನ Examination ಅಂಕಗಳು, Report Card Print/PDF ಮತ್ತು Fees Details (Total, Paid, Balance) ವೀಕ್ಷಣೆ.
+4. **Supabase Direct & Server Sync**: ಎಲ್ಲಾ ಡೇಟಾ `school_data` ಟೇಬಲ್‌ನಲ್ಲಿ `select` ಮತ್ತು `upsert` ಮೂಲಕ ಶಾಶ್ವತವಾಗಿ ಸೇವ್ ಆಗುತ್ತದೆ.

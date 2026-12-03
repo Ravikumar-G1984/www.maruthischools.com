@@ -1,63 +1,193 @@
 const express = require('express');
 const cors = require('cors');
-const fs = require('fs');
-const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'school_database.json');
-const PUBLIC_DIR = path.join(__dirname, 'public');
+
+// Google Apps Script Web App URL (ERP_Store Sheet ಗೆ ಬ್ಯಾಕಪ್ ಕಳುಹಿಸಲು)
+const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL || '';
 
 app.use(cors());
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+app.use(express.json({ limit: '10mb' }));
 
-if (!fs.existsSync(PUBLIC_DIR)) fs.mkdirSync(PUBLIC_DIR, { recursive: true });
-app.use(express.static(PUBLIC_DIR));
+// ಇನ್-ಮೆಮೊರಿ / ಸ್ಥಳೀಯ ಡೇಟಾ ಸ್ಟೇಟ್ (ಅಗತ್ಯವಿದ್ದರೆ ಫೈಲ್ ಅಥವಾ DB ಗೆ ವಿಸ್ತರಿಸಬಹುದು)
+let state = {
+  payload: null,
+  updatedAt: null,
+  source: 'initial'
+};
 
-function readDatabase() {
+/**
+ * Payload ಮಾನ್ಯವಾಗಿದೆಯೇ (valid) ಮತ್ತು ಖಾಲಿ ಇಲ್ಲವೇ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸುವ ಫಂಕ್ಷನ್
+ * ಖಾಲಿ object {}, null, array ಅಥವಾ ಖಾಲಿ/ತಪ್ಪಾದ ರಚನೆ ಬಂದರೆ false ಹಿಂತಿರುಗಿಸುತ್ತದೆ
+ */
+function isValidPayload(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return false;
+  }
+
+  // ಕನಿಷ್ಠ ಒಂದು ಕೀ (key) ಮತ್ತು ಅರ್ಥಪೂರ್ಣ ಡೇಟಾ ಇರಬೇಕು
+  const keys = Object.keys(data);
+  if (keys.length === 0) {
+    return false;
+  }
+
+  // ಎಲ್ಲಾ ಮೌಲ್ಯಗಳು ಖಾಲಿ (null, undefined, ಖಾಲಿ string, ಅಥವಾ ಖಾಲಿ array/object) ಆಗಿದ್ದರೆ ತಿರಸ್ಕರಿಸಿ
+  const hasMeaningfulValue = keys.some((key) => {
+    const val = data[key];
+    if (val === null || val === undefined) return false;
+    if (typeof val === 'string') return val.trim().length > 0;
+    if (Array.isArray(val)) return val.length > 0;
+    if (typeof val === 'object') return Object.keys(val).length > 0;
+    return true;
+  });
+
+  return hasMeaningfulValue;
+}
+
+/**
+ * Google Sheet (ERP_Store) ಗೆ ಬ್ಯಾಕಪ್ ಡೇಟಾ ಕಳುಹಿಸುವ ಫಂಕ್ಷನ್
+ * ಬ್ಯಾಕಪ್ ವಿಫಲವಾದರೂ ಮುಖ್ಯ sync ಪ್ರಕ್ರಿಯೆಗೆ ತೊಂದರೆಯಾಗದಂತೆ safe ಆಗಿ ಇರಿಸಲಾಗಿದೆ
+ */
+async function backupToGoogleSheet(payload, updatedAt) {
+  if (!APPS_SCRIPT_URL) {
+    return { skipped: true, reason: 'APPS_SCRIPT_URL is not configured' };
+  }
+
   try {
-    if (!fs.existsSync(DATA_FILE)) {
-      const initialData = { updatedAt: new Date().toISOString(), payload: null };
-      fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2), 'utf8');
-      return initialData;
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sheetName: 'ERP_Store',
+        action: 'backup',
+        updatedAt,
+        payload
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Apps Script HTTP ${response.status}`);
     }
-    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+
+    const result = await response.text();
+    return { ok: true, result };
   } catch (err) {
-    return { updatedAt: new Date().toISOString(), payload: null };
+    console.error('Google Sheet backup error:', err.message);
+    return { ok: false, error: err.message };
   }
 }
 
-function writeDatabase(payload) {
-  const record = { updatedAt: new Date().toISOString(), payload };
-  fs.writeFileSync(DATA_FILE, JSON.stringify(record, null, 2), 'utf8');
-  return record;
-}
-
-app.get('/api/sync', (req, res) => {
-  const db = readDatabase();
-  res.json({ status: 'ok', updatedAt: db.updatedAt, payload: db.payload });
-});
-
-app.post('/api/sync', (req, res) => {
+/**
+ * GET /api/sync
+ * ಬ್ರೌಸರ್ ಹಿಸ್ಟರಿ ಕ್ಲಿಯರ್ ಮಾಡಿದಾಗ ಅಥವಾ ಪುಟ ಲೋಡ್ ಆದಾಗ ಸರ್ವರ್‌ನಿಂದ ಡೇಟಾ ಎಳೆಯಲು
+ */
+app.get('/api/sync', async (req, res) => {
   try {
-    const incoming = req.body && req.body.payload ? req.body.payload : req.body;
-    if (!incoming || typeof incoming !== 'object') {
-      return res.status(400).json({ status: 'error', message: 'Invalid payload' });
+    // ಸರ್ವರ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ payload ಇದ್ದರೆ ಅದನ್ನು ಕಳುಹಿಸಿ
+    if (isValidPayload(state.payload)) {
+      return res.status(200).json({
+        ok: true,
+        payload: state.payload,
+        updatedAt: state.updatedAt,
+        source: state.source
+      });
     }
-    const saved = writeDatabase(incoming);
-    res.json({ status: 'ok', updatedAt: saved.updatedAt });
+
+    // ಸರ್ವರ್ ಖಾಲಿಯಿದ್ದರೆ ಮತ್ತು Apps Script URL ಇದ್ದರೆ ERP_Store ನಿಂದ ಡೇಟಾ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿ
+    if (APPS_SCRIPT_URL) {
+      const sheetRes = await fetch(
+        `${APPS_SCRIPT_URL}?sheetName=ERP_Store&action=latest`
+      );
+      if (sheetRes.ok) {
+        const sheetData = await sheetRes.json();
+        const recoveredPayload = sheetData?.payload || sheetData?.data || null;
+
+        if (isValidPayload(recoveredPayload)) {
+          state = {
+            payload: recoveredPayload,
+            updatedAt: sheetData.updatedAt || new Date().toISOString(),
+            source: 'google_sheet'
+          };
+
+          return res.status(200).json({
+            ok: true,
+            payload: state.payload,
+            updatedAt: state.updatedAt,
+            source: state.source
+          });
+        }
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      payload: null,
+      updatedAt: state.updatedAt,
+      message: 'No synced payload available yet'
+    });
   } catch (err) {
-    res.status(500).json({ status: 'error', message: err.message });
+    console.error('GET /api/sync error:', err.message);
+    return res.status(500).json({
+      ok: false,
+      error: 'Failed to fetch sync data'
+    });
   }
 });
 
-app.get('*', (req, res) => {
-  const idxPath = path.join(PUBLIC_DIR, 'index.html');
-  if (fs.existsSync(idxPath)) return res.sendFile(idxPath);
-  res.status(404).send('Place index.html inside the public/ folder.');
+/**
+ * POST /api/sync
+ * ಹೊಸ ಡೇಟಾ ಸೇವ್ ಮಾಡಲು ಮತ್ತು Google Sheet ಗೆ ಬ್ಯಾಕಪ್ ಮಾಡಲು
+ * ಖಾಲಿ ಅಥವಾ ತಪ್ಪಾದ payload ಬಂದರೆ ಹಳೆಯ existing.payload ಅಳಿಸಿಹೋಗದಂತೆ ತಡೆಯುತ್ತದೆ
+ */
+app.post('/api/sync', async (req, res) => {
+  const incomingPayload =
+    req.body && Object.prototype.hasOwnProperty.call(req.body, 'payload')
+      ? req.body.payload
+      : req.body;
+
+  // 1. Payload ತಪಾಸಣೆ: ಖಾಲಿ ಅಥವಾ ತಪ್ಪಾಗಿದ್ದರೆ ಹಳೆಯ ಡೇಟಾ ಮುಟ್ಟದೆ ತಿರಸ್ಕರಿಸಿ
+  if (!isValidPayload(incomingPayload)) {
+    return res.status(400).json({
+      ok: false,
+      preservedExisting: true,
+      error: 'Invalid or empty payload rejected. Existing payload was preserved.',
+      payload: state.payload,
+      updatedAt: state.updatedAt
+    });
+  }
+
+  // 2. ಹಳೆಯ ಡೇಟಾ (existing.payload) ಜೊತೆ ಸುರಕ್ಷಿತವಾಗಿ merge ಮಾಡಿ ಸೇವ್ ಮಾಡಿ
+  const existingPayload = isValidPayload(state.payload) ? state.payload : {};
+  const mergedPayload = {
+    ...existingPayload,
+    ...incomingPayload
+  };
+
+  const now = new Date().toISOString();
+  state = {
+    payload: mergedPayload,
+    updatedAt: now,
+    source: 'client_sync'
+  };
+
+  // 3. Google Sheet (ERP_Store) ಗೆ ಬ್ಯಾಕಪ್ ಕಳುಹಿಸಿ
+  const backupStatus = await backupToGoogleSheet(state.payload, state.updatedAt);
+
+  return res.status(200).json({
+    ok: true,
+    message: 'Payload synced safely and backed up',
+    updatedAt: state.updatedAt,
+    payload: state.payload,
+    backup: backupStatus
+  });
+});
+
+// Health check route
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true, status: 'running' });
 });
 
 app.listen(PORT, () => {
-  console.log(`Sri Maruthi School Server running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });

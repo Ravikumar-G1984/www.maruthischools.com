@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Angels Pre School | ಲಿಟಲ್ ಏಂಜಲ್ಸ್ ಪ್ರೀ ಸ್ಕೂಲ್</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <div class="logo">LA</div>
+      <div>
+        <h1 data-en="Little Angels Pre School" data-kn="ಲಿಟಲ್ ಏಂಜಲ್ಸ್ ಪ್ರೀ ಸ್ಕೂಲ್">Little Angels Pre School</h1>
+        <p data-en="Online Admission & Student Records" data-kn="ಆನ್‌ಲೈನ್ ದಾಖಲಾತಿ ಮತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳ ವಿವರ">Online Admission & Student Records</p>
+      </div>
+    </div>
+    <button id="langBtn" type="button" class="btn-lang">ಕನ್ನಡ</button>
+  </header>
+
+  <main class="container">
+    <section class="banner">
+      <h2 data-en="Admissions Open for 2026–27 (Playgroup, Nursery, LKG, UKG)"
+          data-kn="2026–27ನೇ ಸಾಲಿನ ದಾಖಲಾತಿ ಪ್ರಾರಂಭವಾಗಿದೆ (ಪ್ಲೇಗ್ರೂಪ್, ನರ್ಸರಿ, ಎಲ್.ಕೆ.ಜಿ, ಯು.ಕೆ.ಜಿ)">
+        Admissions Open for 2026–27 (Playgroup, Nursery, LKG, UKG)
+      </h2>
+      <p data-en="Enter student details below to save directly in Supabase Database."
+         data-kn="ವಿದ್ಯಾರ್ಥಿಯ ವಿವರಗಳನ್ನು ನೇರವಾಗಿ Supabase ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಉಳಿಸಲು ಕೆಳಗಿನ ಫಾರ್ಮ್ ಭರ್ತಿ ಮಾಡಿ.">
+        Enter student details below to save directly in Supabase Database.
+      </p>
+    </section>
+
+    <div class="grid">
+      <!-- Admission Form -->
+      <section class="card">
+        <h3 data-en="Student Admission Form" data-kn="ವಿದ್ಯಾರ್ಥಿ ದಾಖಲಾತಿ ಅರ್ಜಿ">Student Admission Form</h3>
+        <form id="admissionForm">
+          <div class="group">
+            <label for="admission_no" data-en="Admission No *" data-kn="ದಾಖಲಾತಿ ಸಂಖ್ಯೆ *">Admission No *</label>
+            <input type="text" id="admission_no" placeholder="LA-2026-001" required />
+          </div>
+
+          <div class="group">
+            <label for="student_name" data-en="Student Full Name *" data-kn="ವಿದ್ಯಾರ್ಥಿಯ ಪೂರ್ಣ ಹೆಸರು *">Student Full Name *</label>
+            <input type="text" id="student_name" placeholder="Student Name" required />
+          </div>
+
+          <div class="row">
+            <div class="group">
+              <label for="class_name" data-en="Class *" data-kn="ತರಗತಿ *">Class *</label>
+              <select id="class_name" required>
+                <option value="Playgroup">Playgroup / ಪ್ಲೇಗ್ರೂಪ್</option>
+                <option value="Nursery">Nursery / ನರ್ಸರಿ</option>
+                <option value="LKG">LKG / ಎಲ್.ಕೆ.ಜಿ</option>
+                <option value="UKG">UKG / ಯು.ಕೆ.ಜಿ</option>
+              </select>
+            </div>
+            <div class="group">
+              <label for="dob" data-en="Date of Birth" data-kn="ಜನ್ಮ ದಿನಾಂಕ">Date of Birth</label>
+              <input type="date" id="dob" />
+            </div>
+          </div>
+
+          <div class="group">
+            <label for="parent_name" data-en="Parent / Guardian Name *" data-kn="ಪೋಷಕರ ಹೆಸರು *">Parent / Guardian Name *</label>
+            <input type="text" id="parent_name" placeholder="Father / Mother Name" required />
+          </div>
+
+          <div class="group">
+            <label for="phone" data-en="Mobile Number *" data-kn="ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *">Mobile Number *</label>
+            <input type="tel" id="phone" placeholder="9876543210" required />
+          </div>
+
+          <div class="group">
+            <label for="address" data-en="Address" data-kn="ವಿಳಾಸ">Address</label>
+            <textarea id="address" rows="2" placeholder="Address"></textarea>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn-save" data-en="Save Student Record" data-kn="ವಿವರ ಉಳಿಸಿ">
+            Save Student Record
+          </button>
+          <p id="statusMsg" class="status"></p>
+        </form>
+      </section>
+
+      <!-- Student Records Table -->
+      <section class="card">
+        <div class="table-head">
+          <h3 data-en="Saved Student Records" data-kn="ಉಳಿಸಿದ ವಿದ್ಯಾರ್ಥಿ ದಾಖಲೆಗಳು">Saved Student Records</h3>
+          <div class="tools">
+            <input type="text" id="searchInput" placeholder="Search name or Adm No..." />
+            <button type="button" id="reloadBtn" class="btn-reload" data-en="Refresh" data-kn="ರಿಫ್ರೆಶ್">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-en="Adm No" data-kn="ದಾಖಲಾತಿ ಸಂ.">Adm No</th>
+                <th data-en="Student Name" data-kn="ವಿದ್ಯಾರ್ಥಿ ಹೆಸರು">Student Name</th>
+                <th data-en="Class" data-kn="ತರಗತಿ">Class</th>
+                <th data-en="Parent & Phone" data-kn="ಪೋಷಕರು & ಫೋನ್">Parent & Phone</th>
+                <th data-en="Action" data-kn="ಕ್ರಿಯೆ">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="5" class="center">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.maruthischools.www.twa",
+        "sha256_cert_fingerprints": ["A8:17:AD:76:FB:68:6C:EA:27:80:26:93:B9:56:AE:B7:51:77:48:60:28:8C:FF:75:7F:40:BC:BB:65:D4:00:48"]
+      }
+    }]

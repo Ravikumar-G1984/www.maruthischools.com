@@ -1,0 +1,13 @@
+{
+  "name": "sri-maruthi-school-erp-backend",
+  "version": "13.0.0",
+  "description": "Optional Node/Express companion server for Sri Maruthi Pre Primary School ERP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

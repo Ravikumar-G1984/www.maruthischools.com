@@ -1,0 +1,9 @@
+{
+  "name": "sri-maruthi-school-erp",
+  "version": "1.0.0",
+  "description": "Frontend + Backend ERP for Sri Maruthi Pre Primary School",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  }
+}

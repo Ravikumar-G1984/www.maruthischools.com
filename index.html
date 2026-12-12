@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
+
+
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#1e3a8a" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=s1.0" />
-  <title>Sri Maruthi English Medium Pre Primary School — ERP Online (Admin, Teacher & Student)</title>
+  <title>Sri Maruthi Pre Primary School — ERP Online (Admin, Teacher & Student)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3685,6 +3690,28 @@
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");
     }
+function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    // PWA Service Worker + Mobile App & Website Live Sync
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && session && typeof syncFromCloud === "function") {
+        syncFromCloud(false);
+      }
+    });
+
+    setInterval(() => {
+      if (!document.hidden && session && typeof syncFromCloud === "function") {
+        syncFromCloud(false);
+      }
+    }, 20000);
   </script>
 </body>
 </html>

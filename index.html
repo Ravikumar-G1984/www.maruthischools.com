@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sri Maruthi Pre Primary School — ERP Online (A4 Landscape Full Size)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #0d9488;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    .login-overlay {
+      position: fixed; inset: 0;
+      background: linear-gradient(135deg, #172554 0%, #1e3a8a 55%, #0d9488 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 999;
+    }
+    .login-box {
+      background: #fff; width: 100%; max-width: 450px;
+      border-radius: 16px; padding: 26px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .login-head { text-align: center; margin-bottom: 16px; }
+    .login-logo {
+      width: 78px; height: 78px; border-radius: 14px; object-fit: contain;
+      background: #fff; border: 2px solid var(--border); padding: 4px; margin-bottom: 8px;
+    }
+    .login-head h2 { font-size: 18px; color: var(--primary); }
+    .login-head p { font-size: 12.5px; color: var(--muted); }
+    .role-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .role-tab {
+      padding: 9px; border: 1.5px solid var(--border); border-radius: 8px;
+      background: #f8fafc; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .role-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .fg { margin-bottom: 11px; }
+    .fg label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13.5px; font-family: inherit; background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(30,58,138,0.18); border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-warning { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* LAYOUT */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 274px; background: linear-gradient(180deg, #172554 0%, #1e3a8a 100%);
+      color: #fff; display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 40;
+    }
+    .brand {
+      padding: 15px 14px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .brand img {
+      width: 48px; height: 48px; border-radius: 10px; background: #fff;
+      object-fit: contain; padding: 2px; flex-shrink: 0;
+    }
+    .nav { padding: 10px; flex: 1; overflow-y: auto; }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 8px;
+      padding: 9px 11px; margin-bottom: 3px; border: none; border-radius: 9px;
+      background: transparent; color: #dbeafe; font-size: 12.8px; font-weight: 500;
+      text-align: left; cursor: pointer; font-family: inherit;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-btn.active { background: #fff; color: var(--primary); font-weight: 600; }
+    .main { flex: 1; margin-left: 274px; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30;
+    }
+    .content { padding: 20px; max-width: 100%; width: 100%; margin: 0 auto; }
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .card-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin: 5px 0 2px; }
+    .kpi-note { font-size: 11.5px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; }
+    .toolbar > div { flex: 1 1 170px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: var(--surface-alt); font-size: 11px; text-transform: uppercase; color: #475569; }
+    tr:last-child td { border-bottom: none; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--border); background: var(--primary-light);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--primary); font-size: 12px; flex-shrink: 0;
+    }
+    .home-hero-photo {
+      width: 100%; max-height: 290px; object-fit: cover; border-radius: 12px;
+      border: 2px solid var(--border); margin-bottom: 12px;
+    }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    .receipt-box {
+      border: 2px solid #1e3a8a; border-radius: 10px; padding: 16px; background: #fff;
+    }
+    .marks-input {
+      width: 56px; padding: 4px 5px; font-size: 12px; text-align: center; border-radius: 6px;
+    }
+    .sig-box {
+      border: 1px dashed #94a3b8; border-radius: 8px; padding: 8px; background: #f8fafc;
+      text-align: center; min-height: 76px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .sig-img { max-height: 44px; max-width: 140px; object-fit: contain; margin: 0 auto 4px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 840px;
+      max-height: 90vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    @media print {
+      .sidebar, .topbar, .no-print { display: none !important; }
+      .main { margin-left: 0 !important; width: 100% !important; }
+      .content { padding: 0 !important; }
+      body { background: #fff !important; }
+    }
+    @media (max-width: 960px) {
+      .sidebar { position: static; width: 100%; }
+      .main { margin-left: 0; }
+      .app-shell { flex-direction: column; }
+      .kpi-grid, .grid-2, .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-box">
+      <div class="login-head">
+        <img id="loginLogo" class="login-logo" alt="School Logo" />
+        <h2>Sri Maruthi Pre Primary School</h2>
+        <p>ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ • Online ERP</p>
+      </div>
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" data-role="admin">Admin</button>
+        <button type="button" class="role-tab" data-role="teacher">Teacher</button>
+        <button type="button" class="role-tab" data-role="student">Student</button>
+      </div>
+      <form id="loginForm">
+        <div class="fg">
+          <label id="loginUserLbl">Admin Username</label>
+          <input type="text" id="loginUser" required />
+        </div>
+        <div class="fg">
+          <label id="loginPassLbl">Password</label>
+          <input type="password" id="loginPass" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login / ಲಾಗಿನ್</button>
+        <p id="loginErr" style="color:#dc2626;font-size:12.5px;margin-top:8px;font-weight:600;min-height:18px;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <img id="sideLogo" alt="School Logo" />
+        <div>
+          <div style="font-weight:700;font-size:13.5px;">Sri Maruthi School</div>
+          <div style="font-size:11px;color:#bfdbfe;">A4 Landscape • Supabase Sync</div>
+        </div>
+      </div>
+      <nav class="nav" id="navMenu">
+        <button class="nav-btn active" data-tab="dashboard">🏠 Home &amp; Dashboard</button>
+        <button class="nav-btn" data-tab="admission">📝 Admission, Edit &amp; Excel</button>
+        <button class="nav-btn" data-tab="staff">👩‍🏫 Staff &amp; Photo</button>
+        <button class="nav-btn" data-tab="attendance">✅ Attendance &amp; Student Report</button>
+        <button class="nav-btn" data-tab="progress">🎓 Annual Progress Report</button>
+        <button class="nav-btn" data-tab="fees">💳 Fees, Van, Salary, Rent &amp; Exp</button>
+        <button class="nav-btn" data-tab="reminders">🔔 Fees Reminders &amp; SMS</button>
+        <button class="nav-btn" data-tab="homework">📚 Homework &amp; Text SMS</button>
+        <button class="nav-btn" data-tab="allreports">📑 All Reports (PDF &amp; Excel)</button>
+        <button class="nav-btn" data-tab="supabase">☁️ Supabase &amp; Login Settings</button>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <strong id="pageHeading" style="font-size:17px;">Home &amp; Dashboard</strong>
+          <div style="font-size:11.5px;color:#64748b;">
+            User: <span id="roleBadge" class="badge b-blue"></span> •
+            <span id="saveStatus" class="badge b-green">Supabase Ready</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="syncFromSupabase(true)">🔄 Sync Cloud</button>
+          <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="printAllSummaryPDF()">📄 A4 Landscape PDF</button>
+          <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </header>
+      <main class="content" id="contentArea"></main>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3 id="modalTitle">Details</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕ Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const LOCAL_KEY = "sri_maruthi_supabase_erp_v2";
+    const EMBEDDED_LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAFoA8ADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD51ooor9aPlQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD0D4Y/DH/hY/wDav/E7/sz7B5X/AC7ed5nmb/8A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KACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAr6B+Kn/Jq3gn/tx/9I3r5+r6B+Kn/Jq3gn/tx/8ASN6yqbxMqm8T5+ooorU1CiiigD6B/Zj/AOZp/wC3T/2tXz9X0D+zH/zNP/bp/wC1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf+3H/wBI3r5+r6B+Kn/Jq3gn/tx/9I3rKpvEyqbxPn6iiitTUKKKKAPoH9mP/maf+3T/ANrV8/V9A/sx/wDM0/8Abp/7Wr5+rOPxy+RlH45fIKKKK0NQooooAKKKKACiiigAooooAKKKKACivbvAf7KvxY8Y3NrNqWkf8IxpUvzPd6t8kqqJAjAW+fM343MocIrBfvDIJ+jfB/7Gfwy0SBJPFV3qXim6MbJIskhs7bJfKuiRHerBQF5kYHLHHTb5WJznCYfRyu+y1/4H4nVTwdWpqlb1PgSurtPhh8S9Q0+C/sPh54rurW4jWaG4g0m4eOVGGVZWCYZSCCCOCDX6i6D4S8KeFvtH/CMeGdG0X7Tt8/8As2yjtvN2527tijdjc2M9Mn1rYrxqnFDv+7p/ezrjln80j807T9mH46XunwXsPgKZY541lRZ761hkAYZAZHlDI3PKsAQeCAam/wCGWPjz/wBCJ/5VLL/49X6TUVy/6zYr+WP3P/M1/s2n3f8AXyPzA179n74z+HPs/wDaHw71mbz92z+zUW/xtxnd9nL7PvDG7GecZwccdr3hLxX4W+z/APCT+GdZ0X7Tu8j+0rKS283bjdt3qN2Ny5x0yPWv1worWnxPVXx00/S6/wAyZZbHpI/Heiv1L8T/AAT+E/jDzG17wHo0k0twbqW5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Hxh+Jvj2B7fxV4z1K9tXjWKSzjYW9tIFfepeGIKjMGwdxUnheeBj1MPw7iamtS0V97/D/M5amYU4/DqfdPxC/ag+FfgbTyLDWYfFOpvHvhs9FmWaPJD7TJOCURdyAEAs4DA7CK+O/iv+0V4++K0E+k3s0Ok+HXkDjSLIcOFdmQzSH5pGGVyPlQlFYICM15HRX0uCybD4V8yV5d3+h51bGVKumyCiiivWOUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/8Amaf+3T/2tXz9X0D+zH/zNP8A26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf8Atx/9I3r5+r6B+Kn/ACat4J/7cf8A0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/+Zp/7dP/AGtXz9X0D+zH/wAzT/26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/8Amaf+3T/2tXz9X0D+zH/zNP8A26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf8Atx/9I3r5+r6B+Kn/ACat4J/7cf8A0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/+Zp/7dP/AGtXz9X0D+zH/wAzT/26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA9R+D3xI0P4ff21/bNrqE/wBu8jy/scaNjZ5md251/vjGM967D/hanwP/AOib/wDlHs//AIuvn6is3TTdzN003c+gf+FqfA//AKJv/wCUez/+Lo/4Wp8D/wDom/8A5R7P/wCLr5+oo9kheyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xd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";
+    const EMBEDDED_HOME_PHOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAFoA8ADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD51ooor9aPlQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD0D4Y/DH/hY/wDav/E7/sz7B5X/AC7ed5nmb/8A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KACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAr6B+Kn/Jq3gn/tx/9I3r5+r6B+Kn/Jq3gn/tx/8ASN6yqbxMqm8T5+ooorU1CiiigD6B/Zj/AOZp/wC3T/2tXz9X0D+zH/zNP/bp/wC1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf+3H/wBI3r5+r6B+Kn/Jq3gn/tx/9I3rKpvEyqbxPn6iiitTUKKKKAPoH9mP/maf+3T/ANrV8/V9A/sx/wDM0/8Abp/7Wr5+rOPxy+RlH45fIKKKK0NQooooAKKKKACiiigAooooAKKKKACivbvAf7KvxY8Y3NrNqWkf8IxpUvzPd6t8kqqJAjAW+fM343MocIrBfvDIJ+jfB/7Gfwy0SBJPFV3qXim6MbJIskhs7bJfKuiRHerBQF5kYHLHHTb5WJznCYfRyu+y1/4H4nVTwdWpqlb1PgSurtPhh8S9Q0+C/sPh54rurW4jWaG4g0m4eOVGGVZWCYZSCCCOCDX6i6D4S8KeFvtH/CMeGdG0X7Tt8/8As2yjtvN2527tijdjc2M9Mn1rYrxqnFDv+7p/ezrjln80j807T9mH46XunwXsPgKZY541lRZ761hkAYZAZHlDI3PKsAQeCAam/wCGWPjz/wBCJ/5VLL/49X6TUVy/6zYr+WP3P/M1/s2n3f8AXyPzA179n74z+HPs/wDaHw71mbz92z+zUW/xtxnd9nL7PvDG7GecZwccdr3hLxX4W+z/APCT+GdZ0X7Tu8j+0rKS283bjdt3qN2Ny5x0yPWv1worWnxPVXx00/S6/wAyZZbHpI/Heiv1L8T/AAT+E/jDzG17wHo0k0twbqW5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Hxh+Jvj2B7fxV4z1K9tXjWKSzjYW9tIFfepeGIKjMGwdxUnheeBj1MPw7iamtS0V97/D/M5amYU4/DqfdPxC/ag+FfgbTyLDWYfFOpvHvhs9FmWaPJD7TJOCURdyAEAs4DA7CK+O/iv+0V4++K0E+k3s0Ok+HXkDjSLIcOFdmQzSH5pGGVyPlQlFYICM15HRX0uCybD4V8yV5d3+h51bGVKumyCiiivWOUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/8Amaf+3T/2tXz9X0D+zH/zNP8A26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf8Atx/9I3r5+r6B+Kn/ACat4J/7cf8A0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/+Zp/7dP/AGtXz9X0D+zH/wAzT/26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/8Amaf+3T/2tXz9X0D+zH/zNP8A26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8mreCf8Atx/9I3r5+r6B+Kn/ACat4J/7cf8A0jesqm8TKpvE+fqKKK1NQooooA+gf2Y/+Zp/7dP/AGtXz9X0D+zH/wAzT/26f+1q+fqzj8cvkZR+OXyCiiitDUKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACvoH4qf8AJq3gn/tx/wDSN6+fq+gfip/yat4J/wC3H/0jesqm8TKpvE+fqKKK1NQooooA9R+D3xI0P4ff21/bNrqE/wBu8jy/scaNjZ5md251/vjGM967D/hanwP/AOib/wDlHs//AIuvn6is3TTdzN003c+gf+FqfA//AKJv/wCUez/+Lo/4Wp8D/wDom/8A5R7P/wCLr5+oo9kheyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdH/C1Pgf8A9E3/APKPZ/8AxdfP1FHskHskfQP/AAtT4H/9E3/8o9n/APF0f8LU+B//AETf/wAo9n/8XXz9RR7JB7JH0D/wtT4H/wDRN/8Ayj2f/wAXR/wtT4H/APRN/wDyj2f/AMXXz9RR7JB7JH0D/wALU+B//RN//KPZ/wDxdH/C1Pgf/wBE3/8AKPZ//F18/UUeyQeyR9A/8LU+B/8A0Tf/AMo9n/8AF0f8LU+B/wD0Tf8A8o9n/wDF18/UUeyQeyR9A/8AC1Pgf/0Tf/yj2f8A8XR/wtT4H/8ARN//ACj2f/xdfP1FHskHskfQP/C1Pgf/ANE3/wDKPZ//ABdc/wDFP4p+FfGXgCw8PeHtM1Cy+yXccqpNDHHEkaRugVQjnGNy4GMYFePUUKkk7jVJJ3CiiitDQKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//Z";
+
+    const DEFAULT_SUPABASE = {
+      url: "https://mnllsandrgnshtgemogn.supabase.co",
+      anonKey: "sb_publishable_Mzyv62QPR6fLf47CB79RAg_MbEedDhn",
+      table: "school_erp_store",
+      recordId: "sri_maruthi_main"
+    };
+
+    const SUBJECTS = ["English", "Kannada", "Maths", "EVS", "Hindi", "Drawing"];
+
+    function makeDefaultMarks() {
+      const obj = {};
+      SUBJECTS.forEach(sub => {
+        obj[sub] = {
+          fa1_w: 18, fa1_o: 4,
+          fa2_w: 18, fa2_o: 4,
+          fa3_w: 19, fa3_o: 5,
+          fa4_w: 19, fa4_o: 5,
+          sa1_w: 36, sa1_o: 8,
+          sa2_w: 38, sa2_o: 9
+        };
+      });
+      return obj;
+    }
+
+    const DEFAULT_STATE = {
+      supabase: Object.assign({}, DEFAULT_SUPABASE),
+      school: {
+        nameEn: "Sri Maruthi English Medium Pre Primary School",
+        nameKn: "ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ",
+        place: "Thambrahalli, Hagaribommanahalli Taluk, Vijayanagara Dist.",
+        academicYear: "2026–2027",
+        logo: EMBEDDED_LOGO,
+        homePhoto: EMBEDDED_HOME_PHOTO,
+        signatures: {
+          headmistress: "",
+          teacher: "",
+          parent: ""
+        }
+      },
+      admin: { username: "admin", password: "admin123", name: "Admin" },
+      staffList: [
+        {
+          id: "STF-01", name: "Sunitha Rao", role: "Headmistress / UKG Teacher",
+          username: "teacher", password: "teacher123", assignedClass: "UKG",
+          phone: "9845022331", salary: 14000, photo: ""
+        },
+        {
+          id: "STF-02", name: "Kavitha Patil", role: "Assistant Teacher",
+          username: "teacher2", password: "teacher123", assignedClass: "LKG",
+          phone: "9845022332", salary: 10000, photo: ""
+        }
+      ],
+      students: [
+        {
+          id: "202601", rollNo: "01", admissionNo: "ADM-2026-001", admissionDate: "2026-05-15",
+          name: "K DHANVI", fatherName: "Kumar Naik", className: "NURSERY",
+          phone: "9845011101", totalFee: 10000, paidFee: 3000, vanFee: 2500, vanPaid: 1000,
+          totalDays: 140, presentDays: 132, photo: "", password: "202601",
+          marks: makeDefaultMarks()
+        },
+        {
+          id: "202602", rollNo: "02", admissionNo: "ADM-2026-002", admissionDate: "2026-05-16",
+          name: "ADVIK NAIK M", fatherName: "Manjunatha Naik", className: "NURSERY",
+          phone: "9845011102", totalFee: 10000, paidFee: 5000, vanFee: 2500, vanPaid: 2500,
+          totalDays: 140, presentDays: 136, photo: "", password: "202602",
+          marks: makeDefaultMarks()
+        },
+        {
+          id: "202615", rollNo: "15", admissionNo: "ADM-2026-015", admissionDate: "2026-05-18",
+          name: "VEDANT NAYAK", fatherName: "Ramesh Nayak", className: "LKG",
+          phone: "9845011115", totalFee: 11000, paidFee: 5000, vanFee: 3000, vanPaid: 1500,
+          totalDays: 140, presentDays: 129, photo: "", password: "202615",
+          marks: makeDefaultMarks()
+        },
+        {
+          id: "202655", rollNo: "55", admissionNo: "ADM-2026-055", admissionDate: "2026-05-20",
+          name: "V SIRI", fatherName: "Venkatesh Gowda", className: "UKG",
+          phone: "9845011155", totalFee: 12000, paidFee: 4000, vanFee: 3000, vanPaid: 0,
+          totalDays: 140, presentDays: 138, photo: "", password: "202655",
+          marks: makeDefaultMarks()
+        }
+      ],
+      feeTransactions: [
+        {
+          receiptNo: "RCP-1001", studentId: "202601", category: "School Fee", amount: 3000,
+          mode: "Cash", date: "2026-07-10", collectedBy: "Sunitha Rao (Teacher)",
+          adminStatus: "Confirmed", confirmedBy: "Admin", notes: "Term 1 fee"
+        },
+        {
+          receiptNo: "RCP-1002", studentId: "202601", category: "Van Fee", amount: 1000,
+          mode: "UPI", date: "2026-08-05", collectedBy: "Admin",
+          adminStatus: "Confirmed", confirmedBy: "Admin", notes: "School van"
+        }
+      ],
+      expenseRecords: [
+        { id: "EXP-1", category: "Salary", title: "Staff Salary - Dec 2026", party: "Sunitha Rao", amount: 14000, mode: "Bank Transfer", date: "2026-12-05" },
+        { id: "EXP-2", category: "Rent", title: "Building Rent - Dec 2026", party: "Property Owner", amount: 8500, mode: "Bank Transfer", date: "2026-12-03" },
+        { id: "EXP-3", category: "Other Expenses", title: "Chalk, Chart & Stationery", party: "Local Stationery", amount: 1250, mode: "Cash", date: "2026-12-08" }
+      ],
+      attendanceByDate: {},
+      homeworkList: [
+        {
+          id: "HW-1", className: "NURSERY", subject: "English",
+          title: "Trace letters A to E in notebook", dueDate: "2026-12-13",
+          smsText: "Sri Maruthi School: Nursery HW - Trace letters A to E for tomorrow. Pls check diary.",
+          smsSent: true, createdBy: "Sunitha Rao"
+        }
+      ],
+      smsLogs: []
+    };
+
+    let state = loadLocal();
+    let selectedRole = "admin";
+    let session = null;
+    let currentTab = "dashboard";
+    let attDate = "2026-12-12";
+    let filterClass = "ALL";
+    let progressStudentId = "";
+    let admissionPhotoData = "";
+    let editPhotoData = "";
+    let staffPhotoData = "";
+    let editStaffPhotoData = "";
+    let saveTimer = null;
+
+    function inr(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+    function initials(name) { return (name || "S").split(" ").map(p => p[0]).filter(Boolean).slice(0,2).join("").toUpperCase(); }
+    function avatarHtml(photo, name, sz=40) {
+      if (photo) return `<img src="${photo}" class="avatar" style="width:${sz}px;height:${sz}px;" alt="${name}" />`;
+      return `<span class="avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.max(10,Math.round(sz*0.28))}px;">${initials(name)}</span>`;
+    }
+
+    function ensureStudentMarks(stu) {
+      const def = makeDefaultMarks();
+      const out = {};
+      SUBJECTS.forEach(sub => {
+        out[sub] = Object.assign({}, def[sub], (stu.marks && stu.marks[sub]) || {});
+      });
+      return out;
+    }
+
+    function normalizeState(raw) {
+      const m = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), raw || {});
+      m.school = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.school)), (raw && raw.school) || {});
+      m.school.signatures = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.school.signatures)), (raw && raw.school && raw.school.signatures) || {});
+      m.supabase = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SUPABASE)), (raw && raw.supabase) || {});
+      if (!m.supabase.url) m.supabase.url = DEFAULT_SUPABASE.url;
+      if (!m.supabase.anonKey) m.supabase.anonKey = DEFAULT_SUPABASE.anonKey;
+      if (!m.supabase.table) m.supabase.table = DEFAULT_SUPABASE.table;
+      if (!m.supabase.recordId) m.supabase.recordId = DEFAULT_SUPABASE.recordId;
+      m.school.logo = m.school.logo || EMBEDDED_LOGO;
+      m.school.homePhoto = m.school.homePhoto || EMBEDDED_HOME_PHOTO;
+      if (!Array.isArray(m.students)) m.students = [];
+      m.students = m.students.map(s => Object.assign({}, s, {
+        vanFee: Number(s.vanFee || 0),
+        vanPaid: Number(s.vanPaid || 0),
+        marks: ensureStudentMarks(s)
+      }));
+      if (!Array.isArray(m.staffList)) m.staffList = JSON.parse(JSON.stringify(DEFAULT_STATE.staffList));
+      if (!Array.isArray(m.feeTransactions)) m.feeTransactions = [];
+      if (!Array.isArray(m.expenseRecords)) m.expenseRecords = [];
+      if (!Array.isArray(m.homeworkList)) m.homeworkList = [];
+      if (!Array.isArray(m.smsLogs)) m.smsLogs = [];
+      if (!m.attendanceByDate) m.attendanceByDate = {};
+      return m;
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        return raw ? normalizeState(JSON.parse(raw)) : normalizeState({});
+      } catch (e) { return normalizeState({}); }
+    }
+
+    function setBadge(text, cls="b-green") {
+      const el = document.getElementById("saveStatus");
+      if (!el) return;
+      el.className = `badge ${cls}`;
+      el.textContent = text;
+    }
+
+    function hasSupabaseConfig() {
+      return !!(state.supabase && state.supabase.url && state.supabase.anonKey);
+    }
+
+    async function syncFromSupabase(showAlert=false) {
+      if (!hasSupabaseConfig()) {
+        setBadge("Local Mode (Add Supabase in Settings)", "b-amber");
+        if (showAlert) alert("Supabase URL & Anon Key settings nalli haaki.");
+        return;
+      }
+      setBadge("Syncing Supabase...", "b-amber");
+      const baseUrl = state.supabase.url.replace(/\/+$/, "");
+      const tbl = state.supabase.table || "school_erp_store";
+      const recId = encodeURIComponent(state.supabase.recordId || "sri_maruthi_main");
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/${tbl}?id=eq.${recId}&select=id,payload,updated_at`, {
+          headers: {
+            "apikey": state.supabase.anonKey,
+            "Authorization": `Bearer ${state.supabase.anonKey}`
+          }
+        });
+        if (!res.ok) throw new Error("Fetch failed");
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length && rows[0].payload) {
+          const parsed = typeof rows[0].payload === "string" ? JSON.parse(rows[0].payload) : rows[0].payload;
+          const keepSupa = Object.assign({}, DEFAULT_SUPABASE, state.supabase);
+          state = normalizeState(parsed);
+          state.supabase = Object.assign({}, DEFAULT_SUPABASE, keepSupa, state.supabase);
+          if (!state.supabase.url) state.supabase.url = keepSupa.url;
+          if (!state.supabase.anonKey) state.supabase.anonKey = keepSupa.anonKey;
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+          refreshLogos();
+          setBadge("Supabase Synced ✓", "b-green");
+          if (session) render();
+          if (showAlert) alert("Supabase inda data sync aagide!");
+        } else {
+          await pushToSupabaseNow();
+          setBadge("Supabase Synced ✓", "b-green");
+          if (showAlert) alert("Supabase table ready & initial data saved!");
+        }
+      } catch (err) {
+        setBadge("Supabase Offline (Saved Locally)", "b-red");
+        if (showAlert) alert("Supabase connect agilla. URL, API Key & SQL Table check madi.");
+      }
+    }
+
+    async function pushToSupabaseNow() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      // Optional backend sync if hosted with backend/server.js
+      try {
+        await fetch("/api/erp-state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+      } catch (_) {}
+
+      if (!hasSupabaseConfig()) {
+        setBadge("Saved Locally", "b-blue");
+        return false;
+      }
+      const baseUrl = state.supabase.url.replace(/\/+$/, "");
+      const tbl = state.supabase.table || "school_erp_store";
+      const recId = state.supabase.recordId || "sri_maruthi_main";
+      const bodyPayload = {
+        id: recId,
+        payload: state,
+        updated_at: new Date().toISOString()
+      };
+      const res = await fetch(`${baseUrl}/rest/v1/${tbl}?on_conflict=id`, {
+        method: "POST",
+        headers: {
+          "apikey": state.supabase.anonKey,
+          "Authorization": `Bearer ${state.supabase.anonKey}`,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+      if (!res.ok) throw new Error("Supabase write failed");
+      return true;
+    }
+
+    function autoSave() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      setBadge("Saving...", "b-amber");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const pushed = await pushToSupabaseNow();
+          if (pushed) setBadge("Auto-Saved to Supabase ✓", "b-green");
+        } catch (e) {
+          setBadge("Saved Locally (Check Supabase)", "b-amber");
+        }
+      }, 300);
+    }
+
+    function refreshLogos() {
+      const lg = state.school.logo || EMBEDDED_LOGO;
+      document.getElementById("loginLogo").src = lg;
+      document.getElementById("sideLogo").src = lg;
+    }
+
+    refreshLogos();
+    syncFromSupabase(false);
+
+    // LOGIN
+    document.querySelectorAll(".role-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedRole = btn.dataset.role;
+        const lbl = document.getElementById("loginUserLbl");
+        if (selectedRole === "admin") lbl.textContent = "Admin Username";
+        else if (selectedRole === "teacher") lbl.textContent = "Teacher Username";
+        else lbl.textContent = "Student ID";
+      });
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await syncFromSupabase(false);
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value.trim();
+      const err = document.getElementById("loginErr");
+      err.textContent = "";
+
+      if (selectedRole === "admin") {
+        if (u === state.admin.username && p === state.admin.password) {
+          session = { role: "admin", name: state.admin.name };
+        } else { err.textContent = "Invalid Admin credentials!"; return; }
+      } else if (selectedRole === "teacher") {
+        const t = state.staffList.find(x => x.username === u && x.password === p);
+        if (t) session = { role: "teacher", name: t.name };
+        else { err.textContent = "Invalid Teacher credentials!"; return; }
+      } else {
+        const s = state.students.find(x => x.id === u && (x.password || x.id) === p);
+        if (s) session = { role: "student", name: s.name, studentId: s.id };
+        else { err.textContent = "Invalid Student credentials!"; return; }
+      }
+
+      document.getElementById("loginOverlay").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("roleBadge").textContent = `${session.name} (${session.role.toUpperCase()})`;
+      switchTab("dashboard");
+    });
+
+    function logout() {
+      session = null;
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginOverlay").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    }
+
+    document.querySelectorAll("#navMenu .nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll("#navMenu .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === currentTab));
+        render();
+      });
+    });
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll("#navMenu .nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      render();
+    }
+
+    function getStudentAttStats(stu) {
+      const total = Number(stu.totalDays || 140);
+      let present = Number(stu.presentDays || 0);
+      Object.values(state.attendanceByDate || {}).forEach(dayMap => {
+        if (dayMap && dayMap[stu.id] === "Present") present += 1;
+      });
+      const pct = total > 0 ? Math.min(100, ((present / total) * 100)).toFixed(1) : "0.0";
+      return { present, total, pct };
+    }
+
+    function render() {
+      const el = document.getElementById("contentArea");
+      const titles = {
+        dashboard: "Home Page & School Dashboard",
+        admission: "Student Admission, Photo, Edit & Delete + Excel Upload",
+        staff: "Staff Management & Staff Photo Adding",
+        attendance: "Student Attendance & Student Report",
+        progress: "Annual Progress Report — FA-1 to FA-4 & SA-1, SA-2 (Oral + Attendance + Signatures)",
+        fees: "School Fees, Van Fees, Salary, Rent & Other Expenses (Add / Edit / Delete)",
+        reminders: "Fees Reminders & Parent SMS",
+        homework: "Homework Add / Delete & Text SMS",
+        allreports: "All Reports (A4 Landscape PDF & Excel Export)",
+        supabase: "Supabase Cloud Connection & Login Settings"
+      };
+      document.getElementById("pageHeading").textContent = titles[currentTab] || "School ERP";
+
+      if (currentTab === "dashboard") el.innerHTML = viewHomeAndDashboard();
+      else if (currentTab === "admission") el.innerHTML = viewAdmission();
+      else if (currentTab === "staff") el.innerHTML = viewStaff();
+      else if (currentTab === "attendance") el.innerHTML = viewAttendanceAndReport();
+      else if (currentTab === "progress") el.innerHTML = viewAnnualProgressReport();
+      else if (currentTab === "fees") el.innerHTML = viewFeesAndExpenses();
+      else if (currentTab === "reminders") el.innerHTML = viewReminders();
+      else if (currentTab === "homework") el.innerHTML = viewHomework();
+      else if (currentTab === "allreports") el.innerHTML = viewAllReports();
+      else if (currentTab === "supabase") el.innerHTML = viewSupabaseSettings();
+    }
+
+    // IMAGE COMPRESSOR
+    function readImageCompressed(file, maxDim, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // HOME PAGE WITH PHOTO + LOGO SETTING
+    function handleHomePhotoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 960, 0.85, dataUrl => {
+        state.school.homePhoto = dataUrl;
+        autoSave();
+        render();
+      });
+    }
+
+    function handleSchoolLogoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 260, 0.9, dataUrl => {
+        state.school.logo = dataUrl;
+        refreshLogos();
+        autoSave();
+        render();
+      });
+    }
+
+    function viewHomeAndDashboard() {
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const totalExp = state.expenseRecords.reduce((a,e)=>a+Number(e.amount||0),0);
+      return `
+        <div class="card">
+          <div class="card-hdr">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:56px;height:56px;border-radius:10px;object-fit:contain;border:1px solid var(--border);padding:3px;background:#fff;" alt="School Logo" />
+              <div>
+                <h2 style="font-size:18px;color:var(--primary);">${state.school.nameEn}</h2>
+                <div style="font-size:13px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                🖼 Change Home Photo
+                <input type="file" accept="image/*" style="display:none;" onchange="handleHomePhotoUpload(this)" />
+              </label>
+              <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                🏷 Set School Logo
+                <input type="file" accept="image/*" style="display:none;" onchange="handleSchoolLogoUpload(this)" />
+              </label>
+            </div>
+          </div>
+          <img src="${state.school.homePhoto || EMBEDDED_HOME_PHOTO}" class="home-hero-photo" alt="School Home Photo" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="switchTab('admission')">📝 Admission, Edit &amp; Delete</button>
+            <button class="btn btn-accent btn-sm" onclick="switchTab('staff')">👩‍🏫 Staff &amp; Photo</button>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('progress')">🎓 Annual Progress Report</button>
+            <button class="btn btn-warning btn-sm" onclick="switchTab('fees')">💳 Fees, Van, Salary, Rent &amp; Exp</button>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('allreports')">📑 All Reports (A4 Landscape PDF &amp; Excel)</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-val">${state.students.length}</div><div class="kpi-note">Staff count: ${state.staffList.length}</div></div>
+          <div class="kpi-card"><div class="kpi-label">School + Van Fees Paid</div><div class="kpi-val" style="color:#0d9488;">${inr(paidSchoolFee + paidVanFee)}</div><div class="kpi-note">School: ${inr(paidSchoolFee)} • Van: ${inr(paidVanFee)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(totalExp)}</div><div class="kpi-note">Salary, Rent &amp; Other Expenses</div></div>
+          <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr((paidSchoolFee + paidVanFee) - totalExp)}</div><div class="kpi-note">Academic Year ${state.school.academicYear}</div></div>
+        </div>`;
+    }
+
+    // STUDENT ADMISSION + EDIT + DELETE + PHOTO + EXCEL
+    function handleAdmissionPhoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 240, 0.85, dataUrl => {
+        admissionPhotoData = dataUrl;
+        const prev = document.getElementById("admPhotoPreview");
+        if (prev) prev.src = admissionPhotoData;
+      });
+    }
+
+    function addAdmission(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = (fd.get("id") || "").trim();
+      if (!id) return;
+      const existing = state.students.find(s => s.id === id);
+      const rec = {
+        id,
+        password: (existing && existing.password) || id,
+        rollNo: (fd.get("rollNo") || id).trim(),
+        admissionNo: (fd.get("admissionNo") || ("ADM-" + Date.now().toString().slice(-4))).trim(),
+        admissionDate: fd.get("admissionDate") || "2026-12-12",
+        name: (fd.get("name") || "").trim(),
+        fatherName: (fd.get("fatherName") || "").trim(),
+        className: fd.get("className") || "NURSERY",
+        phone: (fd.get("phone") || "").trim(),
+        totalFee: Number(fd.get("totalFee") || 10000),
+        paidFee: Number(fd.get("paidFee") || 0),
+        vanFee: Number(fd.get("vanFee") || 0),
+        vanPaid: Number(fd.get("vanPaid") || 0),
+        totalDays: (existing && existing.totalDays) || 140,
+        presentDays: (existing && existing.presentDays) || 130,
+        photo: admissionPhotoData || (existing && existing.photo) || "",
+        marks: (existing && existing.marks) || makeDefaultMarks()
+      };
+      state.students = state.students.filter(s => s.id !== id).concat([rec]);
+      admissionPhotoData = "";
+      autoSave();
+      render();
+      alert("Student admission saved & synced online!");
+    }
+
+    function openEditStudentModal(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      editPhotoData = stu.photo || "";
+      document.getElementById("modalTitle").textContent = `Edit Student Details — ${stu.name} (${stu.id})`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedStudent(event, '${stu.id}')" class="form-grid">
+          <div class="fg full">
+            <label>Student Photo</label>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img id="editPhotoPreview" src="${editPhotoData || EMBEDDED_LOGO}" class="avatar" style="width:58px;height:58px;" alt="Photo" />
+              <input type="file" accept="image/*" onchange="handleEditStudentPhoto(this)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="editPhotoData='';document.getElementById('editPhotoPreview').src='${EMBEDDED_LOGO}';">Remove Photo</button>
+            </div>
+          </div>
+          <div class="fg"><label>Roll No</label><input name="rollNo" value="${stu.rollNo || ""}" /></div>
+          <div class="fg"><label>Admission No</label><input name="admissionNo" value="${stu.admissionNo || ""}" /></div>
+          <div class="fg"><label>Student Name *</label><input name="name" value="${stu.name}" required /></div>
+          <div class="fg"><label>Father / Guardian Name</label><input name="fatherName" value="${stu.fatherName || ""}" /></div>
+          <div class="fg">
+            <label>Class</label>
+            <select name="className">
+              <option value="NURSERY" ${stu.className==="NURSERY"?"selected":""}>NURSERY</option>
+              <option value="LKG" ${stu.className==="LKG"?"selected":""}>LKG</option>
+              <option value="UKG" ${stu.className==="UKG"?"selected":""}>UKG</option>
+            </select>
+          </div>
+          <div class="fg"><label>Parent Mobile</label><input name="phone" value="${stu.phone || ""}" /></div>
+          <div class="fg"><label>Total School Fee (₹)</label><input type="number" name="totalFee" value="${Number(stu.totalFee||0)}" /></div>
+          <div class="fg"><label>Paid School Fee (₹)</label><input type="number" name="paidFee" value="${Number(stu.paidFee||0)}" /></div>
+          <div class="fg"><label>Total Van Fee (₹)</label><input type="number" name="vanFee" value="${Number(stu.vanFee||0)}" /></div>
+          <div class="fg"><label>Paid Van Fee (₹)</label><input type="number" name="vanPaid" value="${Number(stu.vanPaid||0)}" /></div>
+          <div class="fg"><label>Present Days</label><input type="number" name="presentDays" value="${Number(stu.presentDays||0)}" /></div>
+          <div class="fg"><label>Total Working Days</label><input type="number" name="totalDays" value="${Number(stu.totalDays||140)}" /></div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function handleEditStudentPhoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 240, 0.85, dataUrl => {
+        editPhotoData = dataUrl;
+        const prev = document.getElementById("editPhotoPreview");
+        if (prev) prev.src = editPhotoData;
+      });
+    }
+
+    function saveEditedStudent(e, studentId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.students = state.students.map(s => {
+        if (s.id !== studentId) return s;
+        return Object.assign({}, s, {
+          rollNo: (fd.get("rollNo") || s.rollNo).trim(),
+          admissionNo: (fd.get("admissionNo") || s.admissionNo).trim(),
+          name: (fd.get("name") || s.name).trim(),
+          fatherName: (fd.get("fatherName") || "").trim(),
+          className: fd.get("className") || s.className,
+          phone: (fd.get("phone") || "").trim(),
+          totalFee: Number(fd.get("totalFee") || 0),
+          paidFee: Number(fd.get("paidFee") || 0),
+          vanFee: Number(fd.get("vanFee") || 0),
+          vanPaid: Number(fd.get("vanPaid") || 0),
+          presentDays: Number(fd.get("presentDays") || 0),
+          totalDays: Number(fd.get("totalDays") || 140),
+          photo: editPhotoData
+        });
+      });
+      closeModal();
+      autoSave();
+      render();
+      alert("Student details updated!");
+    }
+
+    function deleteStudent(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      const label = stu ? `${stu.name} (${stu.id})` : studentId;
+      if (!confirm(`${label} ವಿದ್ಯಾರ್ಥಿಯ ವಿವರವನ್ನು ಖಚಿತವಾಗಿ Delete ಮಾಡಬೇಕೆ?`)) return;
+      state.students = state.students.filter(s => s.id !== studentId);
+      autoSave();
+      render();
+    }
+
+    function handleExcelStudentsUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        let added = 0;
+        rows.forEach((r, idx) => {
+          const name = String(r.Name || r.name || r.StudentName || r.student_name || "").trim();
+          if (!name) return;
+          const id = String(r.ID || r.id || r.StudentID || r.RollNo || (202610 + state.students.length + idx + 1)).trim();
+          const newStu = {
+            id,
+            password: id,
+            rollNo: String(r.RollNo || r.rollNo || id).trim(),
+            admissionNo: String(r.AdmissionNo || r.admissionNo || ("ADM-XLS-" + (100 + state.students.length + idx))).trim(),
+            admissionDate: String(r.AdmissionDate || "2026-12-12").trim(),
+            name,
+            fatherName: String(r.FatherName || r.fatherName || r.Father || "-").trim(),
+            className: String(r.Class || r.className || "NURSERY").toUpperCase().trim(),
+            phone: String(r.Phone || r.phone || r.Mobile || "-").trim(),
+            totalFee: Number(r.TotalFee || r.totalFee || 10000),
+            paidFee: Number(r.PaidFee || r.paidFee || 0),
+            vanFee: Number(r.VanFee || r.vanFee || 0),
+            vanPaid: Number(r.VanPaid || r.vanPaid || 0),
+            totalDays: Number(r.TotalDays || 140),
+            presentDays: Number(r.PresentDays || 130),
+            photo: "",
+            marks: makeDefaultMarks()
+          };
+          state.students = state.students.filter(s => s.id !== id).concat([newStu]);
+          added += 1;
+        });
+        autoSave();
+        render();
+        alert(`${added} students Excel file inda add aagide!`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadSampleExcelTemplate() {
+      if (typeof XLSX === "undefined") return;
+      const sample = [
+        { ID: "202690", RollNo: "90", AdmissionNo: "ADM-2026-090", AdmissionDate: "2026-12-12", Name: "ANANYA R", FatherName: "Raghavendra", Class: "LKG", Phone: "9845099090", TotalFee: 11000, PaidFee: 4000, VanFee: 2500, VanPaid: 1000 }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Students");
+      XLSX.writeFile(wb, "Sri_Maruthi_Students_Template.xlsx");
+    }
+
+    function viewAdmission() {
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>New Student Admission Form</h3></div>
+            <form onsubmit="addAdmission(event)" class="form-grid">
+              <div class="fg"><label>Student ID *</label><input name="id" placeholder="e.g. 202680" required /></div>
+              <div class="fg"><label>Roll No</label><input name="rollNo" placeholder="e.g. 80" /></div>
+              <div class="fg"><label>Admission No</label><input name="admissionNo" placeholder="ADM-2026-080" /></div>
+              <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="2026-12-12" /></div>
+              <div class="fg"><label>Student Name *</label><input name="name" placeholder="Full Name" required /></div>
+              <div class="fg"><label>Father / Guardian Name</label><input name="fatherName" placeholder="Father Name" /></div>
+              <div class="fg">
+                <label>Class</label>
+                <select name="className">
+                  <option value="NURSERY">NURSERY</option>
+                  <option value="LKG">LKG</option>
+                  <option value="UKG">UKG</option>
+                </select>
+              </div>
+              <div class="fg"><label>Parent Mobile</label><input name="phone" placeholder="98XXXXXXXX" /></div>
+              <div class="fg"><label>Total School Fee (₹)</label><input type="number" name="totalFee" value="10000" /></div>
+              <div class="fg"><label>Initial Paid School Fee (₹)</label><input type="number" name="paidFee" value="0" /></div>
+              <div class="fg"><label>Total Van Fee (₹)</label><input type="number" name="vanFee" value="0" /></div>
+              <div class="fg"><label>Initial Paid Van Fee (₹)</label><input type="number" name="vanPaid" value="0" /></div>
+              <div class="fg full">
+                <label>Student Photo</label>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <img id="admPhotoPreview" src="${EMBEDDED_LOGO}" class="avatar" style="width:54px;height:54px;" alt="Preview" />
+                  <input type="file" accept="image/*" onchange="handleAdmissionPhoto(this)" />
+                </div>
+              </div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Admission &amp; Sync</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Bulk Student Upload via Excel (.xlsx / .csv)</h3>
+              <button class="btn btn-outline btn-sm" onclick="downloadSampleExcelTemplate()">⬇ Sample Excel</button>
+            </div>
+            <p style="font-size:13px;color:#475569;margin-bottom:12px;">
+              Columns: <strong>ID, RollNo, AdmissionNo, AdmissionDate, Name, FatherName, Class, Phone, TotalFee, PaidFee, VanFee, VanPaid</strong>
+            </p>
+            <div class="fg">
+              <label>Select Excel File</label>
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelStudentsUpload(this)" />
+            </div>
+            <div style="margin-top:14px;font-size:12.5px;color:#0f766e;background:#f0fdfa;padding:10px;border-radius:8px;">
+              Total Students in System: <strong>${state.students.length}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h3>Admitted Students List — Edit &amp; Delete (${state.students.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Photo</th><th>ID / Roll</th><th>Student</th><th>Class</th><th>Parent &amp; Phone</th><th>School Fee</th><th>Van Fee</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${state.students.map(s => {
+                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                  return `<tr>
+                    <td>${avatarHtml(s.photo, s.name, 40)}</td>
+                    <td><strong>${s.id}</strong><br><span style="font-size:11.5px;color:#64748b;">Roll: ${s.rollNo || "-"}</span></td>
+                    <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:#64748b;">${s.admissionNo || ""}</span></td>
+                    <td><span class="badge b-blue">${s.className}</span></td>
+                    <td>${s.fatherName || "-"}<br><span style="font-size:11.5px;color:#64748b;">${s.phone || "-"}</span></td>
+                    <td>Paid: <strong style="color:#0d9488;">${inr(s.paidFee)}</strong><br><span style="font-size:11.5px;color:#dc2626;">Due: ${inr(sDue)}</span></td>
+                    <td>Paid: <strong style="color:#0d9488;">${inr(s.vanPaid)}</strong><br><span style="font-size:11.5px;color:#dc2626;">Due: ${inr(vDue)}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditStudentModal('${s.id}')">✏️ Edit</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">🗑 Delete</button>
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // STAFF + STAFF PHOTO ADDING / EDIT / DELETE
+    function handleStaffPhoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 240, 0.85, dataUrl => {
+        staffPhotoData = dataUrl;
+        const prev = document.getElementById("staffPhotoPreview");
+        if (prev) prev.src = staffPhotoData;
+      });
+    }
+
+    function addStaffMember(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = (fd.get("name") || "").trim();
+      if (!name) return;
+      const item = {
+        id: "STF-" + Date.now().toString().slice(-4),
+        name,
+        role: (fd.get("role") || "Teacher").trim(),
+        assignedClass: fd.get("assignedClass") || "NURSERY",
+        phone: (fd.get("phone") || "").trim(),
+        salary: Number(fd.get("salary") || 0),
+        username: (fd.get("username") || ("staff" + (state.staffList.length + 1))).trim(),
+        password: (fd.get("password") || "staff123").trim(),
+        photo: staffPhotoData || ""
+      };
+      state.staffList.push(item);
+      staffPhotoData = "";
+      autoSave();
+      render();
+      alert("Staff member & photo saved!");
+    }
+
+    function openEditStaffModal(staffId) {
+      const st = state.staffList.find(x => x.id === staffId);
+      if (!st) return;
+      editStaffPhotoData = st.photo || "";
+      document.getElementById("modalTitle").textContent = `Edit Staff — ${st.name}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedStaff(event, '${st.id}')" class="form-grid">
+          <div class="fg full">
+            <label>Staff Photo</label>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img id="editStaffPhotoPreview" src="${editStaffPhotoData || EMBEDDED_LOGO}" class="avatar" style="width:56px;height:56px;" alt="Staff" />
+              <input type="file" accept="image/*" onchange="handleEditStaffPhoto(this)" />
+            </div>
+          </div>
+          <div class="fg"><label>Staff Name *</label><input name="name" value="${st.name}" required /></div>
+          <div class="fg"><label>Designation / Role</label><input name="role" value="${st.role || ""}" /></div>
+          <div class="fg"><label>Class</label><input name="assignedClass" value="${st.assignedClass || ""}" /></div>
+          <div class="fg"><label>Mobile</label><input name="phone" value="${st.phone || ""}" /></div>
+          <div class="fg"><label>Monthly Salary (₹)</label><input type="number" name="salary" value="${Number(st.salary||0)}" /></div>
+          <div class="fg"><label>Login Username</label><input name="username" value="${st.username || ""}" /></div>
+          <div class="fg full"><label>Login Password</label><input name="password" value="${st.password || ""}" /></div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save Staff</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function handleEditStaffPhoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 240, 0.85, dataUrl => {
+        editStaffPhotoData = dataUrl;
+        const prev = document.getElementById("editStaffPhotoPreview");
+        if (prev) prev.src = editStaffPhotoData;
+      });
+    }
+
+    function saveEditedStaff(e, staffId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.staffList = state.staffList.map(x => {
+        if (x.id !== staffId) return x;
+        return Object.assign({}, x, {
+          name: (fd.get("name") || x.name).trim(),
+          role: (fd.get("role") || "").trim(),
+          assignedClass: (fd.get("assignedClass") || "").trim(),
+          phone: (fd.get("phone") || "").trim(),
+          salary: Number(fd.get("salary") || 0),
+          username: (fd.get("username") || x.username).trim(),
+          password: (fd.get("password") || x.password).trim(),
+          photo: editStaffPhotoData
+        });
+      });
+      closeModal();
+      autoSave();
+      render();
+    }
+
+    function deleteStaffMember(staffId) {
+      if (!confirm("Delete this staff record?")) return;
+      state.staffList = state.staffList.filter(x => x.id !== staffId);
+      autoSave();
+      render();
+    }
+
+    function viewStaff() {
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>Add Staff &amp; Photo</h3></div>
+            <form onsubmit="addStaffMember(event)" class="form-grid">
+              <div class="fg"><label>Staff Name *</label><input name="name" placeholder="Full Name" required /></div>
+              <div class="fg"><label>Role (e.g. Teacher / Headmistress)</label><input name="role" value="Teacher" /></div>
+              <div class="fg">
+                <label>Assigned Class</label>
+                <select name="assignedClass"><option>NURSERY</option><option>LKG</option><option>UKG</option><option>ALL</option></select>
+              </div>
+              <div class="fg"><label>Mobile</label><input name="phone" placeholder="98XXXXXXXX" /></div>
+              <div class="fg"><label>Monthly Salary (₹)</label><input type="number" name="salary" value="10000" /></div>
+              <div class="fg"><label>Login Username</label><input name="username" placeholder="e.g. teacher3" /></div>
+              <div class="fg full"><label>Login Password</label><input name="password" value="teacher123" /></div>
+              <div class="fg full">
+                <label>Staff Photo</label>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <img id="staffPhotoPreview" src="${EMBEDDED_LOGO}" class="avatar" style="width:54px;height:54px;" alt="Staff Preview" />
+                  <input type="file" accept="image/*" onchange="handleStaffPhoto(this)" />
+                </div>
+              </div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Staff Member</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>Staff Directory (${state.staffList.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Photo</th><th>Name &amp; Role</th><th>Class / Phone</th><th>Salary</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${state.staffList.map(st => `
+                    <tr>
+                      <td>${avatarHtml(st.photo, st.name, 42)}</td>
+                      <td><strong>${st.name}</strong><br><span style="font-size:11.5px;color:#64748b;">${st.role || "-"}</span></td>
+                      <td>${st.assignedClass || "-"}<br><span style="font-size:11.5px;color:#64748b;">${st.phone || "-"}</span></td>
+                      <td><strong>${inr(st.salary)}</strong></td>
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-outline btn-sm" onclick="openEditStaffModal('${st.id}')">✏️ Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteStaffMember('${st.id}')">🗑 Delete</button>
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ATTENDANCE
+    function markAttendance(studentId, status) {
+      if (!state.attendanceByDate[attDate]) state.attendanceByDate[attDate] = {};
+      state.attendanceByDate[attDate][studentId] = status;
+      autoSave();
+      render();
+    }
+
+    function viewAttendanceAndReport() {
+      const list = state.students.filter(s => filterClass === "ALL" || s.className === filterClass);
+      const dayMap = state.attendanceByDate[attDate] || {};
+      return `
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Student Attendance &amp; Student Report (Attendance + Fees Status)</h3>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Report Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="printAllSummaryPDF()">📄 A4 Landscape PDF</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Attendance Date</label>
+              <input type="date" value="${attDate}" onchange="attDate=this.value;render();" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;">Class Filter</label>
+              <select onchange="filterClass=this.value;render();">
+                <option value="ALL" ${filterClass==="ALL"?"selected":""}>ALL</option>
+                <option value="NURSERY" ${filterClass==="NURSERY"?"selected":""}>NURSERY</option>
+                <option value="LKG" ${filterClass==="LKG"?"selected":""}>LKG</option>
+                <option value="UKG" ${filterClass==="UKG"?"selected":""}>UKG</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Photo</th><th>Roll</th><th>Student Name</th><th>Class</th>
+                  <th>Today (${attDate})</th><th>Mark</th><th>Overall Attendance</th><th>School &amp; Van Fees</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(s => {
+                  const st = dayMap[s.id] || "Present";
+                  const att = getStudentAttStats(s);
+                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                  return `<tr>
+                    <td>${avatarHtml(s.photo, s.name, 36)}</td>
+                    <td>${s.rollNo || s.id}</td>
+                    <td><strong>${s.name}</strong></td>
+                    <td>${s.className}</td>
+                    <td><span class="badge ${st==="Present"?"b-green":"b-red"}">${st}</span></td>
+                    <td>
+                      <button class="btn btn-accent btn-sm" onclick="markAttendance('${s.id}','Present')">P</button>
+                      <button class="btn btn-danger btn-sm" onclick="markAttendance('${s.id}','Absent')">A</button>
+                    </td>
+                    <td><strong>${att.present}/${att.total}</strong> (${att.pct}%)</td>
+                    <td>
+                      School Due: <strong>${inr(sDue)}</strong> • Van Due: <strong>${inr(vDue)}</strong>
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // ANNUAL PROGRESS REPORT (FA-1..FA-4, SA-1, SA-2 WITH ORAL + ATTENDANCE + HEADMISTRESS/TEACHER/PARENT SIGNATURES)
+    function computeGrade(pct) {
+      if (pct >= 85) return "A+";
+      if (pct >= 70) return "A";
+      if (pct >= 55) return "B+";
+      if (pct >= 40) return "B";
+      return "C";
+    }
+
+    function computeSubjectSummary(m) {
+      const fa1 = Number(m.fa1_w||0) + Number(m.fa1_o||0);
+      const fa2 = Number(m.fa2_w||0) + Number(m.fa2_o||0);
+      const fa3 = Number(m.fa3_w||0) + Number(m.fa3_o||0);
+      const fa4 = Number(m.fa4_w||0) + Number(m.fa4_o||0);
+      const sa1 = Number(m.sa1_w||0) + Number(m.sa1_o||0);
+      const sa2 = Number(m.sa2_w||0) + Number(m.sa2_o||0);
+      const oralTotal = Number(m.fa1_o||0) + Number(m.fa2_o||0) + Number(m.fa3_o||0) + Number(m.fa4_o||0) + Number(m.sa1_o||0) + Number(m.sa2_o||0);
+      const grand = fa1 + fa2 + fa3 + fa4 + sa1 + sa2;
+      const pct = ((grand / 200) * 100);
+      return { fa1, fa2, fa3, fa4, sa1, sa2, oralTotal, grand, pct: pct.toFixed(1), grade: computeGrade(pct) };
+    }
+
+    function updateMarkField(studentId, subject, field, val) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      stu.marks = ensureStudentMarks(stu);
+      stu.marks[subject][field] = Number(val || 0);
+      autoSave();
+      render();
+    }
+
+    function handleSignatureUpload(roleKey, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 260, 0.85, dataUrl => {
+        state.school.signatures = state.school.signatures || {};
+        state.school.signatures[roleKey] = dataUrl;
+        autoSave();
+        render();
+      });
+    }
+
+    function viewAnnualProgressReport() {
+      if (!state.students.length) return `<div class="card"><p>No students available.</p></div>`;
+      if (!progressStudentId || !state.students.some(s => s.id === progressStudentId)) {
+        progressStudentId = state.students[0].id;
+      }
+      const stu = state.students.find(s => s.id === progressStudentId);
+      stu.marks = ensureStudentMarks(stu);
+      const att = getStudentAttStats(stu);
+      const sigs = state.school.signatures || {};
+
+      let totalObtained = 0;
+      const maxTotal = SUBJECTS.length * 200;
+
+      const rowsHtml = SUBJECTS.map(sub => {
+        const m = stu.marks[sub];
+        const sum = computeSubjectSummary(m);
+        totalObtained += sum.grand;
+        return `
+          <tr>
+            <td><strong>${sub}</strong></td>
+            <td><input type="number" class="marks-input" value="${m.fa1_w}" onchange="updateMarkField('${stu.id}','${sub}','fa1_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa1_o}" onchange="updateMarkField('${stu.id}','${sub}','fa1_o',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa2_w}" onchange="updateMarkField('${stu.id}','${sub}','fa2_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa2_o}" onchange="updateMarkField('${stu.id}','${sub}','fa2_o',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa3_w}" onchange="updateMarkField('${stu.id}','${sub}','fa3_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa3_o}" onchange="updateMarkField('${stu.id}','${sub}','fa3_o',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa4_w}" onchange="updateMarkField('${stu.id}','${sub}','fa4_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.fa4_o}" onchange="updateMarkField('${stu.id}','${sub}','fa4_o',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.sa1_w}" onchange="updateMarkField('${stu.id}','${sub}','sa1_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.sa1_o}" onchange="updateMarkField('${stu.id}','${sub}','sa1_o',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.sa2_w}" onchange="updateMarkField('${stu.id}','${sub}','sa2_w',this.value)" /></td>
+            <td><input type="number" class="marks-input" value="${m.sa2_o}" onchange="updateMarkField('${stu.id}','${sub}','sa2_o',this.value)" /></td>
+            <td><strong>${sum.oralTotal}</strong></td>
+            <td><strong>${sum.grand}</strong> / 200</td>
+            <td><span class="badge b-blue">${sum.grade}</span></td>
+          </tr>`;
+      }).join("");
+
+      const overallPct = ((totalObtained / maxTotal) * 100).toFixed(1);
+      const overallGrade = computeGrade(Number(overallPct));
+
+      return `
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Annual Progress Report — FA-1 to FA-4 &amp; SA-1, SA-2 (Oral + Attendance + Signatures)</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-accent btn-sm" onclick="autoSave();alert('Annual Progress Report auto-generated & saved!');">⚡ Auto-Generate Report</button>
+              <button class="btn btn-primary btn-sm" onclick="printStudentProgressCard('${stu.id}')">🖨 Print A4 Landscape PDF</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Select Student</label>
+              <select onchange="progressStudentId=this.value;render();">
+                ${state.students.map(s => `<option value="${s.id}" ${s.id===stu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--border);padding:12px;border-radius:10px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${avatarHtml(stu.photo, stu.name, 54)}
+              <div>
+                <div style="font-weight:700;font-size:15px;">${stu.name} <span class="badge b-blue">${stu.className}</span></div>
+                <div style="font-size:12px;color:#475569;">ID: <strong>${stu.id}</strong> • Roll: <strong>${stu.rollNo || "-"}</strong> • Father: <strong>${stu.fatherName || "-"}</strong></div>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:12.5px;">
+              <div><strong>Attendance:</strong> ${att.present} / ${att.total} days (${att.pct}%)</div>
+              <div><strong>Grand Total:</strong> <span style="color:#1e3a8a;font-weight:700;">${totalObtained} / ${maxTotal}</span> (${overallPct}% • Grade <strong>${overallGrade}</strong>)</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">Subject</th>
+                  <th colspan="2">FA-1</th>
+                  <th colspan="2">FA-2</th>
+                  <th colspan="2">FA-3</th>
+                  <th colspan="2">FA-4</th>
+                  <th colspan="2">SA-1</th>
+                  <th colspan="2">SA-2</th>
+                  <th rowspan="2">Oral Tot</th>
+                  <th rowspan="2">Total</th>
+                  <th rowspan="2">Grade</th>
+                </tr>
+                <tr>
+                  <th>W</th><th>Oral</th>
+                  <th>W</th><th>Oral</th>
+                  <th>W</th><th>Oral</th>
+                  <th>W</th><th>Oral</th>
+                  <th>W</th><th>Oral</th>
+                  <th>W</th><th>Oral</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;">
+            <div class="sig-box">
+              <div>${sigs.headmistress ? `<img src="${sigs.headmistress}" class="sig-img" alt="Headmistress Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
+              <div style="font-size:12px;font-weight:700;">Headmistress Signature</div>
+              <input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('headmistress',this)" />
+            </div>
+            <div class="sig-box">
+              <div>${sigs.teacher ? `<img src="${sigs.teacher}" class="sig-img" alt="Teacher Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
+              <div style="font-size:12px;font-weight:700;">Class Teacher Signature</div>
+              <input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('teacher',this)" />
+            </div>
+            <div class="sig-box">
+              <div>${sigs.parent ? `<img src="${sigs.parent}" class="sig-img" alt="Parent Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
+              <div style="font-size:12px;font-weight:700;">Parent Signature</div>
+              <input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('parent',this)" />
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function printStudentProgressCard(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      stu.marks = ensureStudentMarks(stu);
+      const att = getStudentAttStats(stu);
+      const sigs = state.school.signatures || {};
+      let totalObtained = 0;
+      const maxTotal = SUBJECTS.length * 200;
+
+      const bodyRows = SUBJECTS.map(sub => {
+        const sum = computeSubjectSummary(stu.marks[sub]);
+        totalObtained += sum.grand;
+        return `<tr>
+          <td><strong>${sub}</strong></td>
+          <td>${sum.fa1}</td><td>${sum.fa2}</td><td>${sum.fa3}</td><td>${sum.fa4}</td>
+          <td>${sum.sa1}</td><td>${sum.sa2}</td><td>${sum.oralTotal}</td>
+          <td><strong>${sum.grand}</strong></td><td><strong>${sum.grade}</strong></td>
+        </tr>`;
+      }).join("");
+
+      const pct = ((totalObtained / maxTotal) * 100).toFixed(1);
+      const grade = computeGrade(Number(pct));
+      const photoTag = stu.photo
+        ? `<img src="${stu.photo}" style="width:74px;height:74px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" />`
+        : `<div style="width:74px;height:74px;border-radius:8px;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-weight:bold;">${initials(stu.name)}</div>`;
+
+      const sigHtml = (imgSrc, title) => imgSrc
+        ? `<img src="${imgSrc}" style="max-height:46px;max-width:150px;object-fit:contain;display:block;margin:0 auto 4px;" /><div>${title}</div>`
+        : `<div style="height:46px;"></div><div>${title}</div>`;
+
+      const w = window.open("", "_blank", "width=1120,height=780");
+      w.document.write(`
+        <html><head><title>Annual Progress Report - ${stu.name}</title>
+        <style>
+          @page { size: A4 landscape; margin: 10mm; }
+          body{font-family:Arial,sans-serif;padding:12px;color:#0f172a;}
+          .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:10px;}
+          .meta{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:10px 14px;border-radius:8px;margin-bottom:10px;font-size:13px;}
+          table{width:100%;border-collapse:collapse;font-size:12.5px;}
+          th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:center;}
+          th{background:#eff6ff;color:#1e3a8a;}
+          .foot{margin-top:18px;display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;font-weight:bold;text-align:center;}
+        </style></head><body>
+          <div class="hdr">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:60px;height:60px;object-fit:contain;" />
+              <div>
+                <h2 style="margin:0;color:#1e3a8a;">${state.school.nameEn}</h2>
+                <div style="font-size:12px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+                <div style="font-size:12px;font-weight:bold;margin-top:2px;">ANNUAL PROGRESS REPORT (${state.school.academicYear}) — A4 LANDSCAPE</div>
+              </div>
+            </div>
+            ${photoTag}
+          </div>
+          <div class="meta">
+            <div>
+              <div><strong>Student Name:</strong> ${stu.name}</div>
+              <div><strong>Class &amp; Roll No:</strong> ${stu.className} • Roll: ${stu.rollNo || "-"} • ID: ${stu.id}</div>
+              <div><strong>Father's Name:</strong> ${stu.fatherName || "-"}</div>
+            </div>
+            <div style="text-align:right;">
+              <div><strong>Attendance:</strong> ${att.present} / ${att.total} Days (${att.pct}%)</div>
+              <div><strong>Grand Total:</strong> ${totalObtained} / ${maxTotal}</div>
+              <div><strong>Percentage &amp; Grade:</strong> ${pct}% (${grade})</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Subject</th><th>FA-1</th><th>FA-2</th><th>FA-3</th><th>FA-4</th><th>SA-1</th><th>SA-2</th><th>Oral Total</th><th>Grand Total</th><th>Grade</th></tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+          <div class="foot">
+            <div>${sigHtml(sigs.headmistress, "Headmistress Signature")}</div>
+            <div>${sigHtml(sigs.teacher, "Class Teacher Signature")}</div>
+            <div>${sigHtml(sigs.parent, "Parent Signature")}</div>
+          </div>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
+    // SCHOOL FEES + VAN FEES + SALARY + RENT + OTHER EXPENSES (ADD / EDIT / DELETE)
+    function submitFeeEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const studentId = fd.get("studentId");
+      const category = fd.get("category") || "School Fee";
+      const amount = Number(fd.get("amount") || 0);
+      const mode = fd.get("mode") || "Cash";
+      const date = fd.get("date") || "2026-12-12";
+      const notes = (fd.get("notes") || "").trim();
+      if (!studentId || amount <= 0) return;
+
+      const isTeacher = session && session.role === "teacher";
+      const receiptNo = "RCP-" + (1000 + state.feeTransactions.length + 1);
+      const tx = {
+        receiptNo, studentId, category, amount, mode, date, notes,
+        collectedBy: isTeacher ? `${session.name} (Teacher)` : `${session.name} (Admin)`,
+        adminStatus: isTeacher ? "Pending Admin Confirmation" : "Confirmed",
+        confirmedBy: isTeacher ? "" : "Admin"
+      };
+      state.feeTransactions.unshift(tx);
+
+      state.students = state.students.map(s => {
+        if (s.id !== studentId) return s;
+        if (category === "Van Fee") {
+          return Object.assign({}, s, { vanPaid: Number(s.vanPaid || 0) + amount });
+        }
+        return Object.assign({}, s, { paidFee: Number(s.paidFee || 0) + amount });
+      });
+
+      autoSave();
+      render();
+      openReceiptModal(receiptNo);
+    }
+
+    function openEditFeeTxModal(receiptNo) {
+      const tx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
+      if (!tx) return;
+      document.getElementById("modalTitle").textContent = `Edit Fee Entry — ${tx.receiptNo}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedFeeTx(event, '${tx.receiptNo}')" class="form-grid">
+          <div class="fg">
+            <label>Category</label>
+            <select name="category">
+              <option value="School Fee" ${tx.category==="School Fee"?"selected":""}>School Fee</option>
+              <option value="Van Fee" ${tx.category==="Van Fee"?"selected":""}>Van Fee</option>
+            </select>
+          </div>
+          <div class="fg"><label>Amount (₹)</label><input type="number" name="amount" value="${Number(tx.amount||0)}" required /></div>
+          <div class="fg"><label>Mode</label><input name="mode" value="${tx.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${tx.date || "2026-12-12"}" /></div>
+          <div class="fg full"><label>Notes</label><input name="notes" value="${tx.notes || ""}" /></div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Update Fee</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveEditedFeeTx(e, receiptNo) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const oldTx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
+      if (!oldTx) return;
+      const newAmt = Number(fd.get("amount") || 0);
+      const newCat = fd.get("category") || oldTx.category;
+      const diff = newAmt - Number(oldTx.amount || 0);
+
+      state.students = state.students.map(s => {
+        if (s.id !== oldTx.studentId) return s;
+        if (newCat === "Van Fee") {
+          return Object.assign({}, s, { vanPaid: Math.max(0, Number(s.vanPaid || 0) + diff) });
+        }
+        return Object.assign({}, s, { paidFee: Math.max(0, Number(s.paidFee || 0) + diff) });
+      });
+
+      state.feeTransactions = state.feeTransactions.map(t => {
+        if (t.receiptNo !== receiptNo) return t;
+        return Object.assign({}, t, {
+          category: newCat,
+          amount: newAmt,
+          mode: (fd.get("mode") || t.mode).trim(),
+          date: fd.get("date") || t.date,
+          notes: (fd.get("notes") || "").trim()
+        });
+      });
+      closeModal();
+      autoSave();
+      render();
+    }
+
+    function deleteFeeTx(receiptNo) {
+      if (!confirm(`Delete fee receipt ${receiptNo}?`)) return;
+      const tx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
+      if (tx) {
+        state.students = state.students.map(s => {
+          if (s.id !== tx.studentId) return s;
+          if (tx.category === "Van Fee") {
+            return Object.assign({}, s, { vanPaid: Math.max(0, Number(s.vanPaid || 0) - Number(tx.amount || 0)) });
+          }
+          return Object.assign({}, s, { paidFee: Math.max(0, Number(s.paidFee || 0) - Number(tx.amount || 0)) });
+        });
+      }
+      state.feeTransactions = state.feeTransactions.filter(t => t.receiptNo !== receiptNo);
+      autoSave();
+      render();
+    }
+
+    function confirmFeeByAdmin(receiptNo) {
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can confirm teacher-collected fees!");
+        return;
+      }
+      state.feeTransactions = state.feeTransactions.map(t => {
+        if (t.receiptNo === receiptNo) {
+          return Object.assign({}, t, { adminStatus: "Confirmed", confirmedBy: "Admin" });
+        }
+        return t;
+      });
+      autoSave();
+      render();
+    }
+
+    function openReceiptModal(receiptNo) {
+      const tx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
+      if (!tx) return;
+      const stu = state.students.find(s => s.id === tx.studentId) || {};
+      const due = tx.category === "Van Fee"
+        ? Math.max(0, Number(stu.vanFee||0) - Number(stu.vanPaid||0))
+        : Math.max(0, Number(stu.totalFee||0) - Number(stu.paidFee||0));
+      document.getElementById("modalTitle").textContent = `Fee Receipt — ${tx.receiptNo}`;
+      document.getElementById("modalBody").innerHTML = `
+        <div class="receipt-box" id="printableReceipt">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:12px;">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:48px;height:48px;object-fit:contain;" alt="Logo" />
+              <div>
+                <div style="font-weight:700;font-size:15px;color:#1e3a8a;">${state.school.nameEn}</div>
+                <div style="font-size:12px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <div><strong>Receipt:</strong> ${tx.receiptNo}</div>
+              <div><strong>Date:</strong> ${tx.date}</div>
+            </div>
+          </div>
+          <p style="font-size:13.5px;margin-bottom:8px;">
+            <strong>Student:</strong> ${stu.name || tx.studentId} (ID: ${tx.studentId}, Class: ${stu.className || "-"})<br/>
+            <strong>Fee Type:</strong> ${tx.category || "School Fee"} • <strong>Mode:</strong> ${tx.mode}<br/>
+            <strong>Collected By:</strong> ${tx.collectedBy} • <strong>Status:</strong> <span class="badge ${tx.adminStatus==="Confirmed"?"b-green":"b-amber"}">${tx.adminStatus}</span>
+          </p>
+          <table style="margin-top:8px;">
+            <thead><tr><th>Description</th><th>Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Amount Paid Now</td><td><strong>${inr(tx.amount)}</strong></td></tr>
+              <tr><td>Balance Due (${tx.category || "School Fee"})</td><td><strong style="color:#dc2626;">${inr(due)}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-primary btn-sm" onclick="printElementById('printableReceipt','Fee Receipt')">🖨 Print / Save PDF</button>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    // SALARY, RENT & OTHER EXPENSES (ADD / EDIT / DELETE)
+    function submitExpenseEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const category = fd.get("category") || "Salary";
+      const title = (fd.get("title") || "").trim();
+      const party = (fd.get("party") || "").trim();
+      const amount = Number(fd.get("amount") || 0);
+      const mode = fd.get("mode") || "Cash";
+      const date = fd.get("date") || "2026-12-12";
+      if (!title || amount <= 0) return;
+
+      state.expenseRecords.unshift({
+        id: "EXP-" + Date.now().toString().slice(-5),
+        category, title, party, amount, mode, date
+      });
+      autoSave();
+      render();
+      alert(`${category} expense added!`);
+    }
+
+    function openEditExpenseModal(expId) {
+      const exp = state.expenseRecords.find(x => x.id === expId);
+      if (!exp) return;
+      document.getElementById("modalTitle").textContent = `Edit Expense — ${exp.id}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedExpense(event, '${exp.id}')" class="form-grid">
+          <div class="fg">
+            <label>Category</label>
+            <select name="category">
+              <option value="Salary" ${exp.category==="Salary"?"selected":""}>Salary</option>
+              <option value="Rent" ${exp.category==="Rent"?"selected":""}>Rent</option>
+              <option value="Other Expenses" ${exp.category==="Other Expenses"?"selected":""}>Other Expenses</option>
+            </select>
+          </div>
+          <div class="fg"><label>Description / Title *</label><input name="title" value="${exp.title}" required /></div>
+          <div class="fg"><label>Staff / Party Name</label><input name="party" value="${exp.party || ""}" /></div>
+          <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" value="${Number(exp.amount||0)}" required /></div>
+          <div class="fg"><label>Mode</label><input name="mode" value="${exp.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${exp.date || "2026-12-12"}" /></div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save Expense</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveEditedExpense(e, expId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.expenseRecords = state.expenseRecords.map(x => {
+        if (x.id !== expId) return x;
+        return Object.assign({}, x, {
+          category: fd.get("category") || x.category,
+          title: (fd.get("title") || x.title).trim(),
+          party: (fd.get("party") || "").trim(),
+          amount: Number(fd.get("amount") || 0),
+          mode: (fd.get("mode") || x.mode).trim(),
+          date: fd.get("date") || x.date
+        });
+      });
+      closeModal();
+      autoSave();
+      render();
+    }
+
+    function deleteExpense(expId) {
+      if (!confirm("Delete this expense entry?")) return;
+      state.expenseRecords = state.expenseRecords.filter(x => x.id !== expId);
+      autoSave();
+      render();
+    }
+
+    function viewFeesAndExpenses() {
+      const isAdmin = session && session.role === "admin";
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>School Fees &amp; Van Fees Entry</h3></div>
+            <form onsubmit="submitFeeEntry(event)" class="form-grid">
+              <div class="fg full">
+                <label>Select Student</label>
+                <select name="studentId" required>
+                  ${state.students.map(s => {
+                    const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                    const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                    return `<option value="${s.id}">${s.id} - ${s.name} (${s.className}) | School Due: ${inr(sDue)} | Van Due: ${inr(vDue)}</option>`;
+                  }).join("")}
+                </select>
+              </div>
+              <div class="fg">
+                <label>Fee Category</label>
+                <select name="category">
+                  <option value="School Fee">School Fee</option>
+                  <option value="Van Fee">Van Fee</option>
+                </select>
+              </div>
+              <div class="fg"><label>Amount Received (₹) *</label><input type="number" name="amount" min="1" required /></div>
+              <div class="fg">
+                <label>Payment Mode</label>
+                <select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
+              </div>
+              <div class="fg"><label>Payment Date</label><input type="date" name="date" value="2026-12-12" /></div>
+              <div class="fg full"><label>Notes (Optional)</label><input name="notes" placeholder="Term / Route details" /></div>
+              <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Fee &amp; Generate Receipt</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>Salary, Rent &amp; Other Expenses Entry</h3></div>
+            <form onsubmit="submitExpenseEntry(event)" class="form-grid">
+              <div class="fg">
+                <label>Expense Category</label>
+                <select name="category">
+                  <option value="Salary">Salary</option>
+                  <option value="Rent">Rent</option>
+                  <option value="Other Expenses">Other Expenses</option>
+                </select>
+              </div>
+              <div class="fg"><label>Title / Particulars *</label><input name="title" placeholder="e.g. Dec Salary / Building Rent / Stationery" required /></div>
+              <div class="fg"><label>Staff / Vendor Name</label><input name="party" placeholder="Name" /></div>
+              <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+              <div class="fg">
+                <label>Mode</label>
+                <select name="mode"><option>Cash</option><option>Bank Transfer</option><option>UPI</option></select>
+              </div>
+              <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Add Expense Entry</button></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h3>School &amp; Van Fees Transactions — Edit, Delete &amp; Admin Confirm</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Receipt &amp; Date</th><th>Student</th><th>Category</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.feeTransactions.map(t => {
+                  const stu = state.students.find(s => s.id === t.studentId) || {};
+                  const ok = t.adminStatus === "Confirmed";
+                  return `<tr>
+                    <td><strong>${t.receiptNo}</strong><br><span style="font-size:11px;color:#64748b;">${t.date} • ${t.mode}</span></td>
+                    <td><strong>${stu.name || t.studentId}</strong><br><span style="font-size:11px;color:#64748b;">${t.collectedBy}</span></td>
+                    <td><span class="badge ${t.category==="Van Fee"?"b-amber":"b-blue"}">${t.category || "School Fee"}</span></td>
+                    <td><strong>${inr(t.amount)}</strong></td>
+                    <td><span class="badge ${ok?"b-green":"b-amber"}">${t.adminStatus}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openReceiptModal('${t.receiptNo}')">Receipt</button>
+                      <button class="btn btn-outline btn-sm" onclick="openEditFeeTxModal('${t.receiptNo}')">✏️ Edit</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteFeeTx('${t.receiptNo}')">🗑 Delete</button>
+                      ${(!ok && isAdmin) ? `<button class="btn btn-primary btn-sm" onclick="confirmFeeByAdmin('${t.receiptNo}')">Confirm</button>` : ""}
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h3>Salary, Rent &amp; Other Expenses Ledger — Edit &amp; Delete (${state.expenseRecords.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Category</th><th>Title &amp; Party</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.expenseRecords.map(x => `
+                  <tr>
+                    <td>${x.date}</td>
+                    <td><span class="badge b-red">${x.category}</span></td>
+                    <td><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;">${x.party || "-"}</span></td>
+                    <td><strong style="color:#dc2626;">${inr(x.amount)}</strong></td>
+                    <td>${x.mode || "-"}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${x.id}')">✏️ Edit</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteExpense('${x.id}')">🗑 Delete</button>
+                    </td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // REMINDERS & SMS
+    function sendFeeReminderSMS(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const sDue = Math.max(0, Number(stu.totalFee||0) - Number(stu.paidFee||0));
+      const vDue = Math.max(0, Number(stu.vanFee||0) - Number(stu.vanPaid||0));
+      const msg = `Dear Parent of ${stu.name} (${stu.className}), pending dues: School Fee ${inr(sDue)}, Van Fee ${inr(vDue)}. Kindly pay at Sri Maruthi School.`;
+      state.smsLogs.unshift({
+        time: new Date().toLocaleString(),
+        type: "Fee Reminder SMS",
+        to: `${stu.name} (${stu.phone || "-"})`,
+        message: msg
+      });
+      autoSave();
+      render();
+      document.getElementById("modalTitle").textContent = "Fee Reminder SMS Sent";
+      document.getElementById("modalBody").innerHTML = `
+        <p style="font-size:13.5px;margin-bottom:10px;"><strong>To:</strong> ${stu.name} • <strong>Mobile:</strong> ${stu.phone || "-"}</p>
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:12px;border-radius:8px;font-size:13.5px;">${msg}</div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function viewReminders() {
+      const pendingStudents = state.students.filter(s => {
+        const sDue = Number(s.totalFee||0) - Number(s.paidFee||0);
+        const vDue = Number(s.vanFee||0) - Number(s.vanPaid||0);
+        return (sDue + vDue) > 0;
+      });
+      return `
+        <div class="card">
+          <div class="card-hdr"><h3>Pending School &amp; Van Fees Reminders (${pendingStudents.length})</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Class</th><th>Parent Mobile</th><th>School Due</th><th>Van Due</th><th>SMS Reminder</th></tr></thead>
+              <tbody>
+                ${pendingStudents.map(s => {
+                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                  return `<tr>
+                    <td><strong>${s.name}</strong> (${s.id})</td>
+                    <td>${s.className}</td>
+                    <td>${s.phone || "-"}</td>
+                    <td><span class="badge b-red">${inr(sDue)}</span></td>
+                    <td><span class="badge b-amber">${inr(vDue)}</span></td>
+                    <td><button class="btn btn-warning btn-sm" onclick="sendFeeReminderSMS('${s.id}')">📩 Send SMS Reminder</button></td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // HOMEWORK
+    function addHomeworkAndSMS(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const className = fd.get("className");
+      const subject = (fd.get("subject") || "").trim();
+      const title = (fd.get("title") || "").trim();
+      const dueDate = fd.get("dueDate") || "2026-12-13";
+      const customSms = (fd.get("smsText") || "").trim();
+      if (!title) return;
+
+      const smsText = customSms || `Sri Maruthi School (${className} - ${subject}): ${title}. Due: ${dueDate}.`;
+      state.homeworkList.unshift({
+        id: "HW-" + Date.now().toString().slice(-5),
+        className, subject, title, dueDate, smsText,
+        smsSent: true, createdBy: session ? session.name : "Admin"
+      });
+      state.smsLogs.unshift({
+        time: new Date().toLocaleString(),
+        type: "Homework SMS",
+        to: `Class ${className}`,
+        message: smsText
+      });
+      autoSave();
+      render();
+      alert("Homework added & SMS queued/logged!");
+    }
+
+    function deleteHomework(id) {
+      state.homeworkList = state.homeworkList.filter(h => h.id !== id);
+      autoSave();
+      render();
+    }
+
+    function viewHomework() {
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>Add Homework &amp; Send Text SMS</h3></div>
+            <form onsubmit="addHomeworkAndSMS(event)" class="form-grid">
+              <div class="fg">
+                <label>Class</label>
+                <select name="className"><option>NURSERY</option><option>LKG</option><option>UKG</option></select>
+              </div>
+              <div class="fg"><label>Subject</label><input name="subject" placeholder="English / Maths / Kannada" required /></div>
+              <div class="fg full"><label>Homework Details</label><input name="title" placeholder="Write homework assignment..." required /></div>
+              <div class="fg"><label>Submission Date</label><input type="date" name="dueDate" value="2026-12-13" /></div>
+              <div class="fg"><label>Custom SMS Text (Optional)</label><input name="smsText" placeholder="Auto-generated if blank" /></div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Homework &amp; Send SMS</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>Homework List (${state.homeworkList.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Class &amp; Sub</th><th>Homework &amp; SMS</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${state.homeworkList.map(h => `
+                    <tr>
+                      <td><span class="badge b-blue">${h.className}</span><br><strong>${h.subject}</strong><br><span style="font-size:11px;color:#64748b;">Due: ${h.dueDate}</span></td>
+                      <td>
+                        <div><strong>${h.title}</strong></div>
+                        <div style="font-size:12px;color:#0f766e;margin-top:3px;">SMS: ${h.smsText}</div>
+                      </td>
+                      <td><button class="btn btn-danger btn-sm" onclick="deleteHomework('${h.id}')">Delete</button></td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ALL REPORTS (A4 LANDSCAPE PDF & EXCEL)
+    function viewAllReports() {
+      return `
+        <div class="card">
+          <div class="card-hdr"><h3>All Reports — A4 Landscape PDF &amp; Excel Export</h3></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-accent" onclick="exportAllExcel()">📥 Download Complete Workbook (Excel)</button>
+            <button class="btn btn-primary" onclick="printAllSummaryPDF()">📄 Print / Save A4 Landscape Summary PDF</button>
+          </div>
+        </div>`;
+    }
+
+    function exportAllExcel() {
+      if (typeof XLSX === "undefined") return;
+      const wb = XLSX.utils.book_new();
+      const stuRows = state.students.map(s => {
+        const att = getStudentAttStats(s);
+        return {
+          ID: s.id, RollNo: s.rollNo, Name: s.name, FatherName: s.fatherName,
+          Class: s.className, Phone: s.phone,
+          TotalSchoolFee: s.totalFee, PaidSchoolFee: s.paidFee,
+          TotalVanFee: s.vanFee, PaidVanFee: s.vanPaid,
+          PresentDays: att.present, TotalDays: att.total, AttendancePct: att.pct + "%"
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stuRows), "Students_Report");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.staffList), "Staff");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.feeTransactions), "Fees_Transactions");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenseRecords), "Expenses_Salary_Rent");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.homeworkList), "Homework");
+      XLSX.writeFile(wb, "Sri_Maruthi_School_ERP_Report.xlsx");
+    }
+
+    function printElementById(id, heading) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const w = window.open("", "_blank", "width=1120,height=780");
+      w.document.write(`<html><head><title>${heading}</title><style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;padding:16px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;}</style></head><body>${el.innerHTML}</body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
+    function printAllSummaryPDF() {
+      const rowsHtml = state.students.map(s => {
+        const att = getStudentAttStats(s);
+        return `<tr>
+          <td>${s.id}</td><td>${s.name}</td><td>${s.className}</td>
+          <td>${att.present}/${att.total} (${att.pct}%)</td>
+          <td>${inr(s.paidFee)} / ${inr(s.totalFee)}</td>
+          <td>${inr(s.vanPaid)} / ${inr(s.vanFee)}</td>
+        </tr>`;
+      }).join("");
+      const w = window.open("", "_blank", "width=1120,height=780");
+      w.document.write(`
+        <html><head><title>Sri Maruthi School Report (A4 Landscape)</title>
+        <style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;padding:16px;}h2{color:#1e3a8a;margin-bottom:4px;}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;}th{background:#f1f5f9;}</style>
+        </head><body>
+          <h2>${state.school.nameEn}</h2>
+          <div>${state.school.nameKn} • ${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+          <table>
+            <thead><tr><th>ID</th><th>Student Name</th><th>Class</th><th>Attendance</th><th>School Fee (Paid/Total)</th><th>Van Fee (Paid/Total)</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
+    // SUPABASE SETTINGS
+    async function saveSupabaseSettings(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.supabase = {
+        url: (fd.get("supaUrl") || "").trim(),
+        anonKey: (fd.get("supaKey") || "").trim(),
+        table: (fd.get("supaTable") || "school_erp_store").trim(),
+        recordId: "sri_maruthi_main"
+      };
+      state.admin.username = (fd.get("adminUser") || "admin").trim();
+      state.admin.password = (fd.get("adminPass") || "admin123").trim();
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      await syncFromSupabase(true);
+    }
+
+    function viewSupabaseSettings() {
+      return `
+        <div class="card">
+          <div class="card-hdr"><h3>Supabase Cloud Database &amp; Admin Login Settings</h3></div>
+          <form onsubmit="saveSupabaseSettings(event)" class="form-grid">
+            <div class="fg full">
+              <label>Supabase Project URL (https://xxxx.supabase.co)</label>
+              <input name="supaUrl" value="${state.supabase.url || ""}" placeholder="https://your-project.supabase.co" required />
+            </div>
+            <div class="fg full">
+              <label>Supabase Anon / Public API Key</label>
+              <input name="supaKey" value="${state.supabase.anonKey || ""}" placeholder="sb_publishable_... or eyJ..." required />
+            </div>
+            <div class="fg">
+              <label>Supabase Table Name</label>
+              <input name="supaTable" value="${state.supabase.table || "school_erp_store"}" required />
+            </div>
+            <div class="fg">
+              <label>Admin Username</label>
+              <input name="adminUser" value="${state.admin.username}" required />
+            </div>
+            <div class="fg">
+              <label>Admin Password</label>
+              <input name="adminPass" value="${state.admin.password}" required />
+            </div>
+            <div class="full" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary">Save &amp; Test Supabase Sync</button>
+              <button type="button" class="btn btn-outline" onclick="syncFromSupabase(true)">🔄 Pull Latest from Supabase</button>
+            </div>
+          </form>
+        </div>`;
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+  </script>
+</body>
+</html>

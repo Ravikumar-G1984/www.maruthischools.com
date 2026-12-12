@@ -1,15 +1,14 @@
 # Sri Maruthi Pre Primary School ERP (Frontend + Backend)
 
-## Contents
-- `index.html`: Complete browser-ready ERP with:
-  - Home Page with Campus Photo & Logo Settings (upload/change Home Photo & School Logo)
-  - Student Admission, Photo, Edit & Delete + Excel Bulk Upload
-  - Staff Management with Staff Photo Adding, Edit & Delete
-  - Student Attendance & Student Report
-  - Annual Progress Report (FA-1 to FA-4 & SA-1, SA-2 with Oral Marks, Attendance, Headmistress, Teacher & Parent Signatures, Auto-Generate & A4 Landscape Full-Size Print/PDF)
-  - School Fees, Van Fees, Salary, Rent & Other Expenses Entry, Editing & Deleting + Receipt & Admin Confirmation
-  - Fees Reminders & Parent SMS
-  - Homework & Text SMS
-  - Supabase Cloud Sync + Optional Node Backend Backup
-- `backend/supabase_schema.sql`: Run in Supabase SQL Editor to create `school_erp_store` table.
-- `backend/server.js`: Lightweight Node.js backend (`npm start`) serving `index.html` and `/api/erp-state`.
+## Included Features
+1. **Separate Logins (`index.html`)**:
+   - Dedicated **Admin Login** (`admin` / `admin123`)
+   - Dedicated **Teacher Login** (`teacher` / `teacher123` or `teacher2` / `teacher123`)
+   - Dedicated **Student Login** (Student ID such as `202601` / password `202601`)
+2. **Admin Control — Show / Hide Permissions**:
+   - Admin can toggle **Show / Hide** for any sidebar module for Teachers and Students, plus control whether teachers can edit progress cards or delete records and whether students can view fees/marks.
+3. **Live Editable & Formatted Progress Card**:
+   - Edit marks (FA-1..4, SA-1..2, Oral), remarks, student details, and attendance live with automatic total, percentage & grade calculation.
+   - Format layout live: Report Title, Theme Color, Font Size (`Compact` / `Normal` / `Large`), Show/Hide FA/SA/Oral/Remarks/Signatures, and print/save **A4 Landscape PDF**.
+4. **Backend (`backend/server.js` + `backend/supabase_schema.sql`)**:
+   - Run `npm start` to run the Node.js backend server (`http://localhost:3000`) with `/api/erp-state` persistence and Supabase cloud sync.

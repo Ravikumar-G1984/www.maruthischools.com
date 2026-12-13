@@ -413,6 +413,7 @@
     const TABS_META = [
       { id: "dashboard", label: "🏠 Home & Dashboard" },
       { id: "permissions", label: "🎛️ Admin Control & Show/Hide" },
+      { id: "classes", label: "🏫 Class Add / Delete" },
       { id: "examresult", label: "📊 Student Exam Result" },
       { id: "progress", label: "🎓 Live Progress Card" },
       { id: "admission", label: "📝 Admission, Edit & Excel" },
@@ -518,6 +519,7 @@
         showSignatures: true,
         overallRemark: "Promoted to next class. Keep practicing reading & writing daily."
       },
+      classes: ["NURSERY", "LKG", "UKG"],
       admin: { username: "admin", password: "admin123", name: "Admin" },
       staffList: [
         {
@@ -658,6 +660,9 @@
         vanPaid: Number(s.vanPaid || 0),
         marks: ensureStudentMarks(s)
       }));
+      if (!Array.isArray(m.classes) || !m.classes.length) m.classes = ["NURSERY", "LKG", "UKG"];
+      m.classes = m.classes.map(c => String(c || "").toUpperCase().trim()).filter(Boolean);
+      if (!m.classes.length) m.classes = ["NURSERY", "LKG", "UKG"];
       if (!Array.isArray(m.staffList)) m.staffList = JSON.parse(JSON.stringify(DEFAULT_STATE.staffList));
       if (!Array.isArray(m.feeTransactions)) m.feeTransactions = [];
       if (!Array.isArray(m.expenseRecords)) m.expenseRecords = [];
@@ -920,10 +925,10 @@
       if (session.role === "admin") return TABS_META;
       if (session.role === "teacher") {
         const map = state.adminControls.teacherTabs || {};
-        return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && map[t.id] !== false);
+        return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && map[t.id] !== false);
       }
       const map = state.adminControls.studentTabs || {};
-      return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && map[t.id] !== false);
+      return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && map[t.id] !== false);
     }
 
     function updateSidebarTeacherCard() {
@@ -987,6 +992,152 @@
       return { present, total, pct };
     }
 
+
+    // --- CLASS MANAGER & TEACHER CLASS-WISE STUDENTS ---
+    function getClassOptions() {
+      const list = Array.isArray(state.classes) && state.classes.length
+        ? state.classes
+        : ["NURSERY", "LKG", "UKG"];
+      const norm = [];
+      list.forEach(c => {
+        const up = String(c || "").toUpperCase().trim();
+        if (up && !norm.includes(up)) norm.push(up);
+      });
+      return norm.length ? norm : ["NURSERY", "LKG", "UKG"];
+    }
+
+    function getTeacherAssignedClass() {
+      if (!session || session.role !== "teacher") return "ALL";
+      const uNorm = String(session.username || "").trim().toLowerCase();
+      const nNorm = String(session.name || "").trim().toLowerCase();
+      const liveTeacher = (state.staffList || []).find(st =>
+        (session.staffId && st.id === session.staffId) ||
+        (uNorm && String(st.username || "").trim().toLowerCase() === uNorm) ||
+        (nNorm && String(st.name || "").trim().toLowerCase() === nNorm)
+      );
+      const raw = (liveTeacher && liveTeacher.assignedClass) || session.assignedClass || "ALL";
+      const up = String(raw || "ALL").toUpperCase().trim();
+      return up || "ALL";
+    }
+
+    function getStudentsForCurrentRole() {
+      const all = Array.isArray(state.students) ? state.students : [];
+      if (!session) return all;
+      if (session.role === "student") {
+        return all.filter(s => s.id === session.studentId);
+      }
+      if (session.role === "teacher") {
+        const assigned = getTeacherAssignedClass();
+        if (!assigned || assigned === "ALL") return all;
+        return all.filter(s => String(s.className || "").toUpperCase().trim() === assigned);
+      }
+      return all;
+    }
+
+    function addSchoolClass(e) {
+      e.preventDefault();
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can add classes.");
+        return;
+      }
+      const fd = new FormData(e.target);
+      const clsName = String(fd.get("className") || "").toUpperCase().trim();
+      if (!clsName) return;
+      const current = getClassOptions();
+      if (current.includes(clsName)) {
+        alert(`${clsName} class already exists!`);
+        return;
+      }
+      state.classes = [...current, clsName];
+      autoSave();
+      render();
+      alert(`${clsName} class added!`);
+    }
+
+    function deleteSchoolClass(clsName) {
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can delete classes.");
+        return;
+      }
+      const target = String(clsName || "").toUpperCase().trim();
+      const current = getClassOptions();
+      if (current.length <= 1) {
+        alert("At least one class must remain in the school.");
+        return;
+      }
+      const stuCount = (state.students || []).filter(
+        s => String(s.className || "").toUpperCase().trim() === target
+      ).length;
+      const msg = stuCount > 0
+        ? `${target} class has ${stuCount} student(s). Delete ${target} from the class list?`
+        : `Delete ${target} class?`;
+      if (!confirm(msg)) return;
+      state.classes = current.filter(c => c !== target);
+      if (filterClass === target) filterClass = "ALL";
+      if (marksEntryClassFilter === target) marksEntryClassFilter = "ALL";
+      autoSave();
+      render();
+    }
+
+    function viewClassManager() {
+      if (!session || session.role !== "admin") {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Only Admin can Add or Delete Classes.</p></div>`;
+      }
+      const classes = getClassOptions();
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>🏫 Add New Class</h3></div>
+            <form onsubmit="addSchoolClass(event)" class="form-grid">
+              <div class="fg full">
+                <label>Class Name *</label>
+                <input name="className" placeholder="e.g. PRE-KG, LKG-A, UKG-B" required />
+              </div>
+              <div class="full">
+                <button type="submit" class="btn btn-primary" style="width:100%;">➕ Add Class &amp; Sync</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>Manage Classes (${classes.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Class Name</th>
+                    <th>Students Count</th>
+                    <th>Assigned Teachers</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${classes.map(cls => {
+                    const stuCount = (state.students || []).filter(
+                      s => String(s.className || "").toUpperCase().trim() === cls
+                    ).length;
+                    const teachers = (state.staffList || [])
+                      .filter(st => {
+                        const ac = String(st.assignedClass || "").toUpperCase().trim();
+                        return ac === cls || ac === "ALL";
+                      })
+                      .map(st => st.name);
+                    return `<tr>
+                      <td><span class="badge b-blue">${cls}</span></td>
+                      <td><strong>${stuCount}</strong></td>
+                      <td>${teachers.length ? teachers.join(", ") : "-"}</td>
+                      <td>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteSchoolClass('${cls}')">🗑 Delete</button>
+                      </td>
+                    </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function render() {
       buildSidebarNav();
       const el = document.getElementById("contentArea");
@@ -995,6 +1146,7 @@
 
       if (currentTab === "dashboard") el.innerHTML = viewHomeAndDashboard();
       else if (currentTab === "permissions") el.innerHTML = viewAdminControlPermissions();
+      else if (currentTab === "classes") el.innerHTML = viewClassManager();
       else if (currentTab === "examresult") el.innerHTML = viewStudentExamResultPortal();
       else if (currentTab === "progress") el.innerHTML = viewLiveEditableFormattedProgressCard();
       else if (currentTab === "admission") el.innerHTML = viewAdmission();
@@ -1337,7 +1489,7 @@
       if (isStudent && state.adminControls.studentCanViewMarks === false) {
         return `<div class="card"><p style="color:#dc2626;font-weight:600;">Your exam results are currently hidden by Admin permission.</p></div>`;
       }
-      const list = isStudent ? state.students.filter(s => s.id === session.studentId) : state.students;
+      const list = getStudentsForCurrentRole();
       if (!list.length) return `<div class="card"><p>No student record found.</p></div>`;
       if (!progressStudentId || !list.some(s => s.id === progressStudentId)) {
         progressStudentId = list[0].id;
@@ -1660,9 +1812,7 @@
           <div class="fg">
             <label>Class</label>
             <select name="className">
-              <option value="NURSERY" ${stu.className==="NURSERY"?"selected":""}>NURSERY</option>
-              <option value="LKG" ${stu.className==="LKG"?"selected":""}>LKG</option>
-              <option value="UKG" ${stu.className==="UKG"?"selected":""}>UKG</option>
+              ${getClassOptions().map(c => `<option value="${c}" ${String(stu.className||"").toUpperCase().trim()===c?"selected":""}>${c}</option>`).join("")}
             </select>
           </div>
           <div class="fg"><label>Parent Mobile</label><input name="phone" value="${stu.phone || ""}" /></div>
@@ -1810,9 +1960,7 @@
               <div class="fg">
                 <label>Class</label>
                 <select name="className">
-                  <option value="NURSERY">NURSERY</option>
-                  <option value="LKG">LKG</option>
-                  <option value="UKG">UKG</option>
+                  ${getClassOptions().map(c => `<option value="${c}">${c}</option>`).join("")}
                 </select>
               </div>
               <div class="fg"><label>Parent Mobile</label><input name="phone" placeholder="98XXXXXXXX" /></div>
@@ -1991,7 +2139,7 @@
               <div class="fg"><label>Role (e.g. Teacher / Headmistress)</label><input name="role" value="Teacher" /></div>
               <div class="fg">
                 <label>Assigned Class</label>
-                <select name="assignedClass"><option>NURSERY</option><option>LKG</option><option>UKG</option><option>ALL</option></select>
+                <select name="assignedClass">${getClassOptions().map(c => `<option value="${c}">${c}</option>`).join("")}<option value="ALL">ALL</option></select>
               </div>
               <div class="fg"><label>Mobile</label><input name="phone" placeholder="98XXXXXXXX" /></div>
               <div class="fg"><label>Monthly Salary (₹)</label><input type="number" name="salary" value="10000" /></div>
@@ -2044,7 +2192,7 @@
     function viewAttendanceAndReport() {
       const isStudent = session && session.role === "student";
       const canSeeFees = !isStudent || state.adminControls.studentCanViewFees !== false;
-      const baseList = isStudent ? state.students.filter(s => s.id === session.studentId) : state.students;
+      const baseList = getStudentsForCurrentRole();
       const list = baseList.filter(s => filterClass === "ALL" || s.className === filterClass);
       const dayMap = state.attendanceByDate[attDate] || {};
 
@@ -2067,9 +2215,7 @@
               <label style="font-size:12px;font-weight:600;">Class Filter</label>
               <select onchange="filterClass=this.value;render();">
                 <option value="ALL" ${filterClass==="ALL"?"selected":""}>ALL</option>
-                <option value="NURSERY" ${filterClass==="NURSERY"?"selected":""}>NURSERY</option>
-                <option value="LKG" ${filterClass==="LKG"?"selected":""}>LKG</option>
-                <option value="UKG" ${filterClass==="UKG"?"selected":""}>UKG</option>
+                ${getClassOptions().map(c => `<option value="${c}" ${filterClass===c?"selected":""}>${c}</option>`).join("")}
               </select>
             </div>` : ""}
           </div>
@@ -2753,7 +2899,7 @@
       if (isStudent && state.adminControls.studentCanViewMarks === false) {
         return `<div class="card"><p>Progress Card is hidden by Admin.</p></div>`;
       }
-      const availableStudents = isStudent ? state.students.filter(s => s.id === session.studentId) : state.students;
+      const availableStudents = getStudentsForCurrentRole();
       if (!availableStudents.length) return `<div class="card"><p>No students available.</p></div>`;
       if (!progressStudentId || !availableStudents.some(s => s.id === progressStudentId)) {
         progressStudentId = availableStudents[0].id;
@@ -3574,7 +3720,7 @@
             <form onsubmit="addHomeworkAndSMS(event)" class="form-grid">
               <div class="fg">
                 <label>Class</label>
-                <select name="className"><option>NURSERY</option><option>LKG</option><option>UKG</option><option>ALL</option></select>
+                <select name="className">${getClassOptions().map(c => `<option value="${c}">${c}</option>`).join("")}<option value="ALL">ALL</option></select>
               </div>
               <div class="fg"><label>Subject</label><input name="subject" placeholder="English / Maths / Kannada" required /></div>
               <div class="fg full"><label>Homework Text Details</label><input name="title" placeholder="Write homework assignment..." required /></div>
@@ -3626,7 +3772,7 @@
 
     function viewAllReports() {
       const isStudent = session && session.role === "student";
-      const list = isStudent ? state.students.filter(s => s.id === session.studentId) : state.students;
+      const list = getStudentsForCurrentRole();
       if (!progressStudentId || !list.some(s => s.id === progressStudentId)) {
         progressStudentId = list.length ? list[0].id : "";
       }

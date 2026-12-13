@@ -319,8 +319,8 @@
       <div class="separate-login-card" style="border-top:6px solid #1e3a8a;padding:26px;">
         <div style="text-align:center;margin-bottom:18px;">
           <img id="loginLogo" class="login-logo" style="margin:0 auto 10px;display:block;" alt="School Logo" />
-          <h2 style="font-size:20px;color:#1e3a8a;margin-bottom:4px;">Sri Maruthi Pre Primary School</h2>
-          <p style="font-size:12.5px;color:#64748b;">ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ</p>
+          <h2 style="font-size:20px;color:#1e3a8a;margin-bottom:4px;">Sri Maruthi English Medium Pre Primary School</h2>
+          <p style="font-size:11px;color:#475569;margin-top:3px;">7th Ward, Kudligi Road, Mariyammanahalli-583222, Hosapete Taluk, Vijayanagara District.</p>
         </div>
 
         <div style="display:flex;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px;margin-bottom:16px;">
@@ -440,8 +440,8 @@
       supabase: Object.assign({}, DEFAULT_SUPABASE),
       school: {
         nameEn: "Sri Maruthi English Medium Pre Primary School",
-        nameKn: "ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ",
-        place: "Thambrahalli, Hagaribommanahalli Taluk, Vijayanagara Dist.",
+        nameKn: "",
+        place: "7th Ward, Kudligi Road, Mariyammanahalli-583222, Hosapete Taluk, Vijayanagara District.",
         academicYear: "2026–2027",
         logo: EMBEDDED_LOGO,
         homePhoto: EMBEDDED_HOME_PHOTO,
@@ -577,6 +577,7 @@
         {
           id: "HW-1", className: "NURSERY", subject: "English",
           title: "Trace letters A to E in notebook", dueDate: "2026-12-13",
+          photo: "",
           smsText: "Sri Maruthi English Medium Pre Primary School: Nursery HW - Trace letters A to E for tomorrow. Pls check diary.",
           smsSent: true, createdBy: "Sunitha Rao"
         }
@@ -597,6 +598,7 @@
     let editPhotoData = "";
     let staffPhotoData = "";
     let editStaffPhotoData = "";
+    let pendingHomeworkPhotoData = "";
     let saveTimer = null;
 
     function inr(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
@@ -635,6 +637,12 @@
       if (!m.supabase.table) m.supabase.table = DEFAULT_SUPABASE.table;
       if (!m.supabase.recordId) m.supabase.recordId = DEFAULT_SUPABASE.recordId;
       m.school.logo = m.school.logo || EMBEDDED_LOGO;
+      if (!m.school.place || m.school.place.includes("Thambrahalli") || m.school.place.includes("Hagaribommanahalli")) {
+        m.school.place = "7th Ward, Kudligi Road, Mariyammanahalli-583222, Hosapete Taluk, Vijayanagara District.";
+      }
+      if (m.school.nameKn === "ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ") {
+        m.school.nameKn = "";
+      }
       m.school.homePhoto = m.school.homePhoto || EMBEDDED_HOME_PHOTO;
       if (!Array.isArray(m.students)) m.students = [];
       m.students = m.students.map(s => Object.assign({}, s, {
@@ -648,6 +656,7 @@
       if (!Array.isArray(m.feeTransactions)) m.feeTransactions = [];
       if (!Array.isArray(m.expenseRecords)) m.expenseRecords = [];
       if (!Array.isArray(m.homeworkList)) m.homeworkList = [];
+      m.homeworkList = m.homeworkList.map(h => Object.assign({}, h, { photo: h.photo || "" }));
       if (!Array.isArray(m.studentPhotos)) m.studentPhotos = [];
       if (!Array.isArray(m.studentVideos)) m.studentVideos = [];
       if (!Array.isArray(m.classGroupVideos)) m.classGroupVideos = [];
@@ -710,6 +719,12 @@
           const parsed = typeof rows[0].payload === "string" ? JSON.parse(rows[0].payload) : rows[0].payload;
           const keepSupa = Object.assign({}, DEFAULT_SUPABASE, state.supabase);
           state = normalizeState(parsed);
+          if (!state.school.place || state.school.place.includes("Thambrahalli") || state.school.place.includes("Hagaribommanahalli")) {
+            state.school.place = "7th Ward, Kudligi Road, Mariyammanahalli-583222, Hosapete Taluk, Vijayanagara District.";
+          }
+          if (state.school.nameKn === "ಶ್ರೀ ಮಾರುತಿ ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಾಲೆ") {
+            state.school.nameKn = "";
+          }
           state.supabase = Object.assign({}, DEFAULT_SUPABASE, keepSupa, state.supabase);
           if (!state.supabase.url) state.supabase.url = keepSupa.url;
           if (!state.supabase.anonKey) state.supabase.anonKey = keepSupa.anonKey;
@@ -1484,8 +1499,8 @@
             <div style="display:flex;align-items:center;gap:12px;">
               <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:56px;height:56px;border-radius:10px;object-fit:contain;border:1px solid var(--border);padding:3px;background:#fff;" alt="School Logo" />
               <div>
-                <h2 style="font-size:18px;color:var(--primary);">${state.school.nameEn}</h2>
-                <div style="font-size:13px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+                <h2 style="font-size:18px;color:var(--primary);">Sri Maruthi English Medium Pre Primary School</h2>
+                <div style="font-size:13px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
               </div>
             </div>
             ${(session && session.role === "admin") ? `
@@ -2786,7 +2801,7 @@
                 <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:54px;height:54px;object-fit:contain;" alt="Logo" />
                 <div>
                   <div style="font-weight:700;font-size:16px;color:var(--pc-color);">${state.school.nameEn}</div>
-                  <div style="font-size:12px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+                  <div style="font-size:12px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
                   <div style="font-size:12px;font-weight:700;margin-top:2px;">${fmt.reportTitle} (${state.school.academicYear})</div>
                 </div>
               </div>
@@ -2930,7 +2945,7 @@
               <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:58px;height:58px;object-fit:contain;" />
               <div>
                 <h2 style="margin:0;color:${fmt.accentColor};">${state.school.nameEn}</h2>
-                <div style="font-size:12px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+                <div style="font-size:12px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
                 <div style="font-size:12px;font-weight:bold;margin-top:2px;">${fmt.reportTitle} (${state.school.academicYear}) — A4 LANDSCAPE</div>
               </div>
             </div>
@@ -3116,7 +3131,7 @@
               <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:48px;height:48px;object-fit:contain;" alt="Logo" />
               <div>
                 <div style="font-weight:700;font-size:15px;color:#1e3a8a;">${state.school.nameEn}</div>
-                <div style="font-size:12px;color:#475569;">${state.school.nameKn} • ${state.school.place}</div>
+                <div style="font-size:12px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
               </div>
             </div>
             <div style="text-align:right;font-size:12px;">
@@ -3413,7 +3428,33 @@
         </div>`;
     }
 
-    // HOMEWORK
+    // HOMEWORK (PHOTO + TEXT MESSAGE + SMS)
+    function handleHomeworkPhotoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 760, 0.85, dataUrl => {
+        pendingHomeworkPhotoData = dataUrl;
+        const prev = document.getElementById("hwPhotoPreview");
+        if (prev) {
+          prev.src = pendingHomeworkPhotoData;
+          prev.style.display = "block";
+        }
+      });
+    }
+
+    function openHomeworkPhotoModal(hwId) {
+      const hw = state.homeworkList.find(h => h.id === hwId);
+      if (!hw || !hw.photo) return;
+      document.getElementById("modalTitle").textContent = `Homework Photo — ${hw.className} (${hw.subject})`;
+      document.getElementById("modalBody").innerHTML = `
+        <div style="text-align:center;">
+          <img src="${hw.photo}" alt="${hw.title}" style="max-width:100%;max-height:70vh;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;" />
+          <div style="font-weight:700;font-size:14px;">${hw.title}</div>
+          <div style="font-size:12px;color:#64748b;margin-top:4px;">Due Date: ${hw.dueDate || "-"} • Text Message: ${hw.smsText || "-"}</div>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
     function addHomeworkAndSMS(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -3422,12 +3463,15 @@
       const title = (fd.get("title") || "").trim();
       const dueDate = fd.get("dueDate") || "2026-12-13";
       const customSms = (fd.get("smsText") || "").trim();
+      const photoUrl = (fd.get("photoUrl") || "").trim();
+      const photoData = pendingHomeworkPhotoData || photoUrl || "";
       if (!title) return;
 
       const smsText = customSms || `Sri Maruthi English Medium Pre Primary School (${className} - ${subject}): ${title}. Due: ${dueDate}.`;
       state.homeworkList.unshift({
         id: "HW-" + Date.now().toString().slice(-5),
         className, subject, title, dueDate, smsText,
+        photo: photoData,
         smsSent: true, createdBy: session ? session.name : "Admin"
       });
       state.smsLogs.unshift({
@@ -3436,9 +3480,10 @@
         to: `Class ${className}`,
         message: smsText
       });
+      pendingHomeworkPhotoData = "";
       autoSave();
       render();
-      alert("Homework added & SMS queued/logged!");
+      alert("Homework with Photo & Text Message added & SMS logged!");
     }
 
     function deleteHomework(id) {
@@ -3462,25 +3507,31 @@
         <div class="${isStudent ? "" : "grid-2"}">
           ${!isStudent ? `
           <div class="card">
-            <div class="card-hdr"><h3>Add Homework &amp; Send Text SMS</h3></div>
+            <div class="card-hdr"><h3>Add Homework (Photo &amp; Text Message)</h3></div>
             <form onsubmit="addHomeworkAndSMS(event)" class="form-grid">
               <div class="fg">
                 <label>Class</label>
-                <select name="className"><option>NURSERY</option><option>LKG</option><option>UKG</option></select>
+                <select name="className"><option>NURSERY</option><option>LKG</option><option>UKG</option><option>ALL</option></select>
               </div>
               <div class="fg"><label>Subject</label><input name="subject" placeholder="English / Maths / Kannada" required /></div>
-              <div class="fg full"><label>Homework Details</label><input name="title" placeholder="Write homework assignment..." required /></div>
+              <div class="fg full"><label>Homework Text Details</label><input name="title" placeholder="Write homework assignment..." required /></div>
               <div class="fg"><label>Submission Date</label><input type="date" name="dueDate" value="2026-12-13" /></div>
-              <div class="fg"><label>Custom SMS Text (Optional)</label><input name="smsText" placeholder="Auto-generated if blank" /></div>
-              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Homework &amp; Send SMS</button></div>
+              <div class="fg"><label>Text Message / SMS (Optional)</label><input name="smsText" placeholder="Auto-generated if blank" /></div>
+              <div class="fg full">
+                <label>Homework Photo (Upload Image)</label>
+                <input type="file" accept="image/*" onchange="handleHomeworkPhotoUpload(this)" />
+                <img id="hwPhotoPreview" src="" alt="Homework Photo Preview" style="display:none;max-height:130px;border-radius:8px;border:1px solid var(--border);margin-top:8px;object-fit:cover;" />
+              </div>
+              <div class="fg full"><label>Or Homework Photo URL (Optional)</label><input name="photoUrl" placeholder="https://..." /></div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Homework, Photo &amp; Send SMS</button></div>
             </form>
           </div>` : ""}
 
           <div class="card">
-            <div class="card-hdr"><h3>Homework List (${list.length})</h3></div>
+            <div class="card-hdr"><h3>Homework List with Photo &amp; Text Message (${list.length})</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Class &amp; Sub</th><th>Homework &amp; SMS</th>${!isStudent && allowDel ? `<th>Action</th>` : ""}</tr></thead>
+                <thead><tr><th>Class &amp; Sub</th><th>Homework Text, Photo &amp; SMS</th>${!isStudent && allowDel ? `<th>Action</th>` : ""}</tr></thead>
                 <tbody>
                   ${list.map(h => `
                     <tr>
@@ -3488,6 +3539,11 @@
                       <td>
                         <div><strong>${h.title}</strong></div>
                         <div style="font-size:12px;color:#0f766e;margin-top:3px;">SMS: ${h.smsText}</div>
+                        ${h.photo ? `
+                          <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <img src="${h.photo}" alt="${h.title}" onclick="openHomeworkPhotoModal('${h.id}')" style="width:88px;height:66px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;" />
+                            <button type="button" class="btn btn-outline btn-sm" onclick="openHomeworkPhotoModal('${h.id}')">🖼 View Full Photo</button>
+                          </div>` : ""}
                       </td>
                       ${!isStudent && allowDel ? `<td><button class="btn btn-danger btn-sm" onclick="deleteHomework('${h.id}')">Delete</button></td>` : ""}
                     </tr>`).join("")}
@@ -3639,7 +3695,7 @@
         <style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;padding:16px;}h2{color:#1e3a8a;margin-bottom:4px;}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;}th{background:#f1f5f9;}</style>
         </head><body>
           <h2>${state.school.nameEn}</h2>
-          <div>${state.school.nameKn} • ${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+          <div>${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place} • Academic Year: ${state.school.academicYear}</div>
           <table>
             <thead><tr><th>ID</th><th>Student Name</th><th>Class</th><th>Attendance</th><th>School Fee (Paid/Total)</th><th>Van Fee (Paid/Total)</th></tr></thead>
             <tbody>${rowsHtml}</tbody>

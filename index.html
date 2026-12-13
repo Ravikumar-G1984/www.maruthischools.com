@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=s1.0" />
+
+
+
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#1e3a8a" />
+  
+
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
   <title>Sri Maruthi Pre Primary School — ERP Online (Admin, Teacher & Student)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +36,22 @@
       --radius: 12px;
       --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
     }
+
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      touch-action: pan-y;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
@@ -40,10 +64,15 @@
     /* SEPARATE LOGIN SCREENS */
     .login-overlay {
       position: fixed; inset: 0;
+      width: 100%;
+      max-width: 100%;
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #0d9488 100%);
       display: flex; align-items: center; justify-content: center;
       padding: 16px; z-index: 999; overflow-y: auto;
+      overflow-x: clip;
+      touch-action: pan-y;
     }
+
     .login-shell {
       width: 100%; max-width: 980px;
     }
@@ -3685,6 +3714,28 @@
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");
     }
+function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    // PWA Service Worker + Mobile App & Website Live Sync
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && session && typeof syncFromCloud === "function") {
+        syncFromCloud(false);
+      }
+    });
+
+    setInterval(() => {
+      if (!document.hidden && session && typeof syncFromCloud === "function") {
+        syncFromCloud(false);
+      }
+    }, 20000);
   </script>
 </body>
 </html>

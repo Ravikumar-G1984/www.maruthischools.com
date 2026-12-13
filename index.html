@@ -352,10 +352,16 @@
       <div class="brand">
         <img id="sideLogo" alt="School Logo" />
         <div>
-          <div style="font-weight:700;font-size:13.5px;">Sri Maruthi School</div>
-          <div style="font-size:11px;color:#bfdbfe;">A4 Landscape • Cloud Sync</div>
+          <div style="font-weight:700;font-size:12px;line-height:1.25;">Sri Maruthi English Medium Pre Primary School</div>
         </div>
       </div>
+
+      <div id="sidebarTeacherProfile" class="hidden" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:12px;padding:10px;margin-bottom:12px;text-align:center;">
+        <img id="sideTeacherPhoto" src="" alt="Teacher Photo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2.5px solid #34d399;margin:0 auto 6px;display:block;background:#fff;" />
+        <div id="sideTeacherName" style="font-weight:700;font-size:13px;color:#fff;"></div>
+        <div id="sideTeacherMeta" style="font-size:11px;color:#bfdbfe;margin-top:2px;"></div>
+      </div>
+
       <nav class="nav" id="navMenu"></nav>
     </aside>
 
@@ -862,7 +868,16 @@
       } else if (role === "teacher") {
         const t = state.staffList.find(x => x.username === u && x.password === p);
         if (t) {
-          session = { role: "teacher", name: t.name, assignedClass: t.assignedClass || "ALL" };
+          session = {
+            role: "teacher",
+            staffId: t.id,
+            username: t.username || u,
+            name: t.name,
+            designation: t.role || "Teacher",
+            phone: t.phone || "",
+            photo: t.photo || "",
+            assignedClass: t.assignedClass || "ALL"
+          };
         } else {
           err.textContent = "Invalid Teacher credentials!";
           return;
@@ -911,7 +926,35 @@
       return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && map[t.id] !== false);
     }
 
+    function updateSidebarTeacherCard() {
+      const box = document.getElementById("sidebarTeacherProfile");
+      if (!box) return;
+      if (!session || session.role !== "teacher") {
+        box.classList.add("hidden");
+        return;
+      }
+      const uNorm = String(session.username || "").trim().toLowerCase();
+      const nNorm = String(session.name || "").trim().toLowerCase();
+      const liveTeacher = (state.staffList || []).find(st =>
+        (session.staffId && st.id === session.staffId) ||
+        (uNorm && String(st.username || "").trim().toLowerCase() === uNorm) ||
+        (nNorm && String(st.name || "").trim().toLowerCase() === nNorm)
+      ) || session;
+
+      const photoEl = document.getElementById("sideTeacherPhoto");
+      const nameEl = document.getElementById("sideTeacherName");
+      const metaEl = document.getElementById("sideTeacherMeta");
+
+      const adminUploadedPhoto = (liveTeacher && liveTeacher.photo) || session.photo || EMBEDDED_LOGO;
+      if (liveTeacher && liveTeacher.photo) session.photo = liveTeacher.photo;
+      photoEl.src = adminUploadedPhoto;
+      nameEl.textContent = (liveTeacher && liveTeacher.name) || session.name || "Teacher";
+      metaEl.textContent = `${(liveTeacher && liveTeacher.role) || session.designation || "Teacher"} • Class: ${(liveTeacher && liveTeacher.assignedClass) || session.assignedClass || "ALL"}`;
+      box.classList.remove("hidden");
+    }
+
     function buildSidebarNav() {
+      updateSidebarTeacherCard();
       const nav = document.getElementById("navMenu");
       const tabs = getAllowedTabsForCurrentRole();
       if (!tabs.some(t => t.id === currentTab)) {
@@ -1485,8 +1528,27 @@
         </div>`;
     }
 
+    function handleTeacherSelfPhotoUpload(input) {
+      if (!session || session.role !== "teacher") return;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readImageCompressed(file, 260, 0.85, dataUrl => {
+        session.photo = dataUrl;
+        state.staffList = state.staffList.map(st => {
+          if (st.id === session.staffId || st.name === session.name) {
+            return Object.assign({}, st, { photo: dataUrl });
+          }
+          return st;
+        });
+        autoSave();
+        render();
+      });
+    }
+
     function viewHomeAndDashboard() {
+      const isTeacher = session && session.role === "teacher";
       const isStudent = session && session.role === "student";
+      const isAdmin = session && session.role === "admin";
       const canSeeFees = !isStudent || state.adminControls.studentCanViewFees !== false;
       const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
       const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
@@ -1503,7 +1565,7 @@
                 <div style="font-size:13px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
               </div>
             </div>
-            ${(session && session.role === "admin") ? `
+            ${isAdmin ? `
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <label class="btn btn-outline btn-sm" style="cursor:pointer;">
                 🖼 Change Home Photo
@@ -1518,18 +1580,19 @@
           <img src="${homeImg}" class="home-hero-photo" alt="School Home Photo" onerror="this.style.display='none'" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="switchTab('progress')">🎓 Live Progress Card</button>
-            ${(session && session.role === "admin") ? `<button class="btn btn-accent btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
+            ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
             <button class="btn btn-outline btn-sm" onclick="switchTab('attendance')">✅ Attendance &amp; Report</button>
             <button class="btn btn-outline btn-sm" onclick="switchTab('homework')">📚 Homework &amp; SMS</button>
           </div>
         </div>
 
+        ${isTeacher ? "" : `
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-val">${state.students.length}</div><div class="kpi-note">Staff count: ${state.staffList.length}</div></div>
           <div class="kpi-card"><div class="kpi-label">School + Van Fees Paid</div><div class="kpi-val" style="color:#0d9488;">${canSeeFees ? inr(paidSchoolFee + paidVanFee) : "Restricted"}</div><div class="kpi-note">${canSeeFees ? `School: ${inr(paidSchoolFee)} • Van: ${inr(paidVanFee)}` : "Hidden by Admin"}</div></div>
           <div class="kpi-card"><div class="kpi-label">Total Expenses</div><div class="kpi-val" style="color:#dc2626;">${canSeeFees ? inr(totalExp) : "Restricted"}</div><div class="kpi-note">Salary, Rent &amp; Other Expenses</div></div>
           <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${canSeeFees ? inr((paidSchoolFee + paidVanFee) - totalExp) : "Restricted"}</div><div class="kpi-note">Academic Year ${state.school.academicYear}</div></div>
-        </div>`;
+        </div>`}`;
     }
 
     // STUDENT ADMISSION + EDIT + DELETE + PHOTO + EXCEL
@@ -3755,6 +3818,7 @@
           </form>
         </div>`;
     }
+
 
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");

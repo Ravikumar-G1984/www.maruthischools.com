@@ -29,7 +29,7 @@
       --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
     }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       max-width: 100%;
@@ -43,14 +43,9 @@
       line-height: 1.45;
     }
 
-
-
-
- 
     .hidden { display: none !important; }
 
     /* SEPARATE LOGIN SCREENS */
-
     .login-overlay {
       position: fixed; inset: 0;
       width: 100%;
@@ -65,31 +60,16 @@
     .login-shell {
       width: 100%; max-width: 980px;
     }
-    .login-banner {
-      background: rgba(255,255,255,0.96);
-      border-radius: 16px; padding: 18px 22px; margin-bottom: 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.22);
-    }
-    .login-cards-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
-    }
     .separate-login-card {
       background: #fff; border-radius: 16px; padding: 20px;
       box-shadow: 0 18px 42px rgba(0,0,0,0.25);
       border-top: 5px solid var(--primary);
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .separate-login-card.admin-card { border-top-color: #1e3a8a; }
-    .separate-login-card.teacher-card { border-top-color: #0d9488; }
-    .separate-login-card.student-card { border-top-color: #d97706; }
-
     .login-logo {
       width: 64px; height: 64px; border-radius: 12px; object-fit: contain;
       background: #fff; border: 2px solid var(--border); padding: 3px; flex-shrink: 0;
     }
-    .login-head h2 { font-size: 18px; color: var(--primary); }
-    .login-head p { font-size: 12.5px; color: var(--muted); }
     .fg { margin-bottom: 10px; }
     .fg label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea {
@@ -201,12 +181,29 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 860px;
+      background: #fff; border-radius: 14px; width: 100%; max-width: 880px;
       max-height: 90vh; overflow-y: auto; padding: 20px;
     }
     .modal-hdr {
       display: flex; justify-content: space-between; align-items: center;
       border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+
+    /* BILL UPLOAD & PREVIEW */
+    .bill-upload-zone {
+      border: 2px dashed #94a3b8; border-radius: 10px; padding: 12px;
+      background: #f8fafc; margin-top: 4px;
+    }
+    .bill-preview-box {
+      margin-top: 10px; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; background: #fff;
+    }
+    .bill-preview-img {
+      max-width: 100%; max-height: 240px; border-radius: 8px;
+      border: 1px solid var(--border); display: block; object-fit: contain;
+    }
+    .bill-preview-pdf {
+      width: 100%; height: 260px; border: 1px solid var(--border); border-radius: 8px;
     }
 
     /* LIVE FORMATTED PROGRESS CARD PREVIEW */
@@ -240,8 +237,7 @@
       width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);
     }
 
-
-    /* STUDENT EXAM RESULT PORTAL (from index (1).html) */
+    /* STUDENT EXAM RESULT PORTAL */
     .exam-portal-wrapper { display: flex; flex-direction: column; gap: 18px; }
     .exam-filter-card { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
     .filter-left { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
@@ -303,7 +299,6 @@
       body { background: #fff !important; }
     }
     @media (max-width: 980px) {
-      .login-cards-grid { grid-template-columns: 1fr; }
       .sidebar { position: static; width: 100%; }
       .main { margin-left: 0; }
       .app-shell { flex-direction: column; }
@@ -356,7 +351,7 @@
         </div>
       </div>
 
-      <div id="sidebarTeacherProfile" class="hidden" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:12px;padding:10px;margin-bottom:12px;text-align:center;">
+      <div id="sidebarTeacherProfile" class="hidden" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:12px;padding:10px;margin:10px 10px 4px;text-align:center;">
         <img id="sideTeacherPhoto" src="" alt="Teacher Photo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2.5px solid #34d399;margin:0 auto 6px;display:block;background:#fff;" />
         <div id="sideTeacherName" style="font-weight:700;font-size:13px;color:#fff;"></div>
         <div id="sideTeacherMeta" style="font-size:11px;color:#bfdbfe;margin-top:2px;"></div>
@@ -377,7 +372,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="syncFromCloud(true)">🔄 Sync Cloud</button>
           <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Excel</button>
-          <button class="btn btn-primary btn-sm" onclick="printAllSummaryPDF()">📄 A4 Landscape PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF()">📄 Income &amp; Expense PDF</button>
           <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
         </div>
       </header>
@@ -409,21 +404,33 @@
     };
 
     const SUBJECTS = ["English", "Kannada", "Maths", "EVS", "Hindi", "Drawing"];
+    const HINDI_SUBJECT = "Hindi";
+
+    function isHindiAllowedForClass(className) {
+      const cls = String(className || "").toUpperCase().trim();
+      return cls === "UKG";
+    }
+
+    function getSubjectsForClass(className) {
+      if (isHindiAllowedForClass(className)) return SUBJECTS.slice();
+      return SUBJECTS.filter(sub => sub !== HINDI_SUBJECT);
+    }
 
     const TABS_META = [
       { id: "dashboard", label: "🏠 Home & Dashboard" },
       { id: "permissions", label: "🎛️ Admin Control & Show/Hide" },
       { id: "classes", label: "🏫 Class Add / Delete" },
+      { id: "examtypes", label: "📝 Exam Type (Create / Edit / Delete)" },
       { id: "examresult", label: "📊 Student Exam Result" },
       { id: "progress", label: "🎓 Live Progress Card" },
       { id: "admission", label: "📝 Admission, Edit & Excel" },
       { id: "staff", label: "👩‍🏫 Staff & Photo" },
       { id: "attendance", label: "✅ Attendance & Report" },
-      { id: "fees", label: "💳 Fees, Van, Salary & Rent" },
+      { id: "fees", label: "💳 Fees, Income, Expenses & Bills" },
       { id: "reminders", label: "🔔 Fees Reminders & SMS" },
       { id: "media", label: "📸 Photos & Class Videos" },
       { id: "homework", label: "📚 Homework & Text SMS" },
-      { id: "allreports", label: "📑 All Reports (PDF/Excel)" },
+      { id: "allreports", label: "📑 All Income & Expense Reports PDF" },
       { id: "supabase", label: "☁️ Cloud & Login Settings" }
     ];
 
@@ -437,11 +444,21 @@
           fa4_w: 19, fa4_o: 5,
           sa1_w: 36, sa1_o: 8,
           sa2_w: 38, sa2_o: 9,
+          customExams: {},
           remark: "Good progress"
         };
       });
       return obj;
     }
+
+    const DEFAULT_EXAM_TYPES = [
+      { id: "fa1", code: "FA-1", name: "Formative Assessment-1", wField: "fa1_w", oField: "fa1_o", wMax: 20, oMax: 5, isBuiltIn: true },
+      { id: "fa2", code: "FA-2", name: "Formative Assessment-2", wField: "fa2_w", oField: "fa2_o", wMax: 20, oMax: 5, isBuiltIn: true },
+      { id: "fa3", code: "FA-3", name: "Formative Assessment-3", wField: "fa3_w", oField: "fa3_o", wMax: 20, oMax: 5, isBuiltIn: true },
+      { id: "fa4", code: "FA-4", name: "Formative Assessment-4", wField: "fa4_w", oField: "fa4_o", wMax: 20, oMax: 5, isBuiltIn: true },
+      { id: "sa1", code: "SA-1", name: "Summative Assessment-1", wField: "sa1_w", oField: "sa1_o", wMax: 40, oMax: 10, isBuiltIn: true },
+      { id: "sa2", code: "SA-2", name: "Summative Assessment-2", wField: "sa2_w", oField: "sa2_o", wMax: 40, oMax: 10, isBuiltIn: true }
+    ];
 
     const DEFAULT_STATE = {
       supabase: Object.assign({}, DEFAULT_SUPABASE),
@@ -458,11 +475,12 @@
           parent: ""
         }
       },
-      // GRANULAR ADMIN SHOW / HIDE PERMISSIONS
+      examTypes: JSON.parse(JSON.stringify(DEFAULT_EXAM_TYPES)),
       adminControls: {
         teacherTabs: {
           dashboard: true,
           permissions: false,
+          examtypes: false,
           examresult: true,
           progress: true,
           admission: true,
@@ -478,6 +496,7 @@
         studentTabs: {
           dashboard: true,
           permissions: false,
+          examtypes: false,
           examresult: true,
           progress: true,
           admission: false,
@@ -491,6 +510,11 @@
           supabase: false
         },
         teacherCanEditProgress: true,
+        teacherCanEnterWritten: true,
+        teacherCanEnterOral: true,
+        studentShowWrittenMarks: true,
+        studentShowOralMarks: true,
+        studentShowGradeAndPct: true,
         studentCanViewPhotos: true,
         studentCanViewVideos: true,
         studentCanViewClassVideos: true,
@@ -507,11 +531,10 @@
           sa2: true
         }
       },
-      // LIVE PROGRESS CARD FORMATTING OPTIONS
       progressFormat: {
         reportTitle: "ANNUAL PROGRESS REPORT",
         accentColor: "#1e3a8a",
-        fontSizeMode: "normal", // compact | normal | large
+        fontSizeMode: "normal",
         showOralCols: true,
         showFaCols: true,
         showSaCols: true,
@@ -575,10 +598,29 @@
           adminStatus: "Confirmed", confirmedBy: "Admin", notes: "School van"
         }
       ],
+      incomeRecords: [
+        {
+          id: "INC-1", category: "Admission / Misc Income", title: "Admission Kit & Activity Income",
+          party: "Parents / Admissions", amount: 4500, mode: "Cash", date: "2026-12-02",
+          billName: "", billType: "", billData: ""
+        }
+      ],
       expenseRecords: [
-        { id: "EXP-1", category: "Salary", title: "Staff Salary - Dec 2026", party: "Sunitha Rao", amount: 14000, mode: "Bank Transfer", date: "2026-12-05" },
-        { id: "EXP-2", category: "Rent", title: "Building Rent - Dec 2026", party: "Property Owner", amount: 8500, mode: "Bank Transfer", date: "2026-12-03" },
-        { id: "EXP-3", category: "Other Expenses", title: "Chalk, Chart & Stationery", party: "Local Stationery", amount: 1250, mode: "Cash", date: "2026-12-08" }
+        {
+          id: "EXP-1", category: "Salary", title: "Staff Salary - Dec 2026", party: "Sunitha Rao",
+          amount: 14000, mode: "Bank Transfer", date: "2026-12-05",
+          billName: "", billType: "", billData: ""
+        },
+        {
+          id: "EXP-2", category: "Rent", title: "Building Rent - Dec 2026", party: "Property Owner",
+          amount: 8500, mode: "Bank Transfer", date: "2026-12-03",
+          billName: "", billType: "", billData: ""
+        },
+        {
+          id: "EXP-3", category: "Other Expenses", title: "Chalk, Chart & Stationery", party: "Local Stationery",
+          amount: 1250, mode: "Cash", date: "2026-12-08",
+          billName: "", billType: "", billData: ""
+        }
       ],
       attendanceByDate: {},
       homeworkList: [
@@ -607,6 +649,14 @@
     let staffPhotoData = "";
     let editStaffPhotoData = "";
     let pendingHomeworkPhotoData = "";
+    let pendingFeeBill = { name: "", type: "", data: "" };
+    let editFeeBill = { name: "", type: "", data: "" };
+    let pendingIncomeBill = { name: "", type: "", data: "" };
+    let pendingExpenseBill = { name: "", type: "", data: "" };
+    let editIncomeBill = { name: "", type: "", data: "" };
+    let editExpenseBill = { name: "", type: "", data: "" };
+    let reportTypeFilter = "ALL"; // ALL | INCOME | EXPENSE
+    let reportCategoryFilter = "ALL";
     let saveTimer = null;
 
     function inr(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
@@ -620,9 +670,232 @@
       const def = makeDefaultMarks();
       const out = {};
       SUBJECTS.forEach(sub => {
-        out[sub] = Object.assign({}, def[sub], (stu.marks && stu.marks[sub]) || {});
+        const rawSub = (stu.marks && stu.marks[sub]) || {};
+        out[sub] = Object.assign({}, def[sub], rawSub, {
+          customExams: Object.assign({}, (rawSub && rawSub.customExams) || {})
+        });
       });
       return out;
+    }
+
+    function getExamTypesList() {
+      const rawList = Array.isArray(state.examTypes) && state.examTypes.length
+        ? state.examTypes
+        : DEFAULT_EXAM_TYPES;
+      return rawList.map((ex, idx) => {
+        const id = String(ex.id || ("exam_" + (idx + 1))).trim();
+        const code = String(ex.code || id.toUpperCase()).trim();
+        const name = String(ex.name || code).trim();
+        const wMax = Number(ex.wMax || 20);
+        const oMax = Number(ex.oMax || 5);
+        return {
+          id,
+          code,
+          name,
+          wField: ex.wField || null,
+          oField: ex.oField || null,
+          wMax: wMax > 0 ? wMax : 20,
+          oMax: oMax >= 0 ? oMax : 5,
+          isBuiltIn: !!ex.isBuiltIn
+        };
+      });
+    }
+
+    function getStudentExamMarks(stu, subject, ex) {
+      const m = (stu.marks && stu.marks[subject]) || {};
+      if (ex.wField || ex.oField) {
+        return {
+          w: Number(ex.wField ? (m[ex.wField] || 0) : 0),
+          o: Number(ex.oField ? (m[ex.oField] || 0) : 0)
+        };
+      }
+      const cMap = m.customExams || {};
+      const cVal = cMap[ex.id] || {};
+      return {
+        w: Number(cVal.w || 0),
+        o: Number(cVal.o || 0)
+      };
+    }
+
+    function setStudentExamMarks(stu, subject, ex, part, val) {
+      stu.marks = ensureStudentMarks(stu);
+      const numVal = Number(val || 0);
+      if (part === "w" && ex.wField) {
+        stu.marks[subject][ex.wField] = numVal;
+        return;
+      }
+      if (part === "o" && ex.oField) {
+        stu.marks[subject][ex.oField] = numVal;
+        return;
+      }
+      stu.marks[subject].customExams = Object.assign({}, stu.marks[subject].customExams || {});
+      const prev = Object.assign({ w: 0, o: 0 }, stu.marks[subject].customExams[ex.id] || {});
+      prev[part] = numVal;
+      stu.marks[subject].customExams[ex.id] = prev;
+    }
+
+    function addExamType(e) {
+      e.preventDefault();
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can create exam types.");
+        return;
+      }
+      const fd = new FormData(e.target);
+      const code = String(fd.get("code") || "").trim().toUpperCase();
+      const name = String(fd.get("name") || "").trim();
+      const wMax = Number(fd.get("wMax") || 20);
+      const oMax = Number(fd.get("oMax") || 5);
+      if (!code || !name) return;
+
+      const list = getExamTypesList();
+      const slugBase = code.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "exam";
+      let id = slugBase;
+      if (list.some(x => x.id === id || x.code.toUpperCase() === code)) {
+        id = slugBase + "_" + Date.now().toString().slice(-4);
+      }
+
+      const newExam = {
+        id,
+        code,
+        name,
+        wField: null,
+        oField: null,
+        wMax: wMax > 0 ? wMax : 20,
+        oMax: oMax >= 0 ? oMax : 5,
+        isBuiltIn: false
+      };
+      state.examTypes = [...list, newExam];
+      state.adminControls.examResultsVisibility = Object.assign({}, state.adminControls.examResultsVisibility || {}, { [id]: true });
+      autoSave();
+      render();
+      alert(`${code} (${name}) Exam Type created!`);
+    }
+
+    function openEditExamTypeModal(examId) {
+      if (!session || session.role !== "admin") return;
+      const ex = getExamTypesList().find(x => x.id === examId);
+      if (!ex) return;
+      document.getElementById("modalTitle").textContent = `Edit Exam Type — ${ex.code}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedExamType(event, '${ex.id}')" class="form-grid">
+          <div class="fg"><label>Exam Code / Short Name *</label><input name="code" value="${ex.code}" required /></div>
+          <div class="fg"><label>Full Exam Name *</label><input name="name" value="${ex.name}" required /></div>
+          <div class="fg"><label>Written Max Marks</label><input type="number" name="wMax" min="1" value="${ex.wMax}" required /></div>
+          <div class="fg"><label>Oral Max Marks</label><input type="number" name="oMax" min="0" value="${ex.oMax}" required /></div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save Exam Type</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveEditedExamType(e, examId) {
+      e.preventDefault();
+      if (!session || session.role !== "admin") return;
+      const fd = new FormData(e.target);
+      const code = String(fd.get("code") || "").trim().toUpperCase();
+      const name = String(fd.get("name") || "").trim();
+      const wMax = Number(fd.get("wMax") || 20);
+      const oMax = Number(fd.get("oMax") || 5);
+      if (!code || !name) return;
+
+      state.examTypes = getExamTypesList().map(x => {
+        if (x.id !== examId) return x;
+        return Object.assign({}, x, {
+          code,
+          name,
+          wMax: wMax > 0 ? wMax : 20,
+          oMax: oMax >= 0 ? oMax : 5
+        });
+      });
+      closeModal();
+      autoSave();
+      render();
+      alert("Exam Type updated!");
+    }
+
+    function deleteExamType(examId) {
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can delete exam types.");
+        return;
+      }
+      const list = getExamTypesList();
+      if (list.length <= 1) {
+        alert("At least one Exam Type must remain.");
+        return;
+      }
+      const target = list.find(x => x.id === examId);
+      const label = target ? `${target.code} (${target.name})` : examId;
+      if (!confirm(`Delete Exam Type ${label}?`)) return;
+      state.examTypes = list.filter(x => x.id !== examId);
+      if (selectedPortalExam === examId && state.examTypes.length) {
+        selectedPortalExam = state.examTypes[0].id;
+      }
+      autoSave();
+      render();
+    }
+
+    function viewExamTypeManager() {
+      if (!session || session.role !== "admin") {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Only Admin can Create, Edit, or Delete Exam Types.</p></div>`;
+      }
+      const list = getExamTypesList();
+      return `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>➕ Create New Exam Type</h3></div>
+            <form onsubmit="addExamType(event)" class="form-grid">
+              <div class="fg">
+                <label>Exam Code *</label>
+                <input name="code" placeholder="e.g. UT-1, PRE-FINAL, TERM-1" required />
+              </div>
+              <div class="fg">
+                <label>Exam Full Name *</label>
+                <input name="name" placeholder="e.g. Unit Test-1 / Pre-Final Exam" required />
+              </div>
+              <div class="fg">
+                <label>Written Max Marks *</label>
+                <input type="number" name="wMax" min="1" value="20" required />
+              </div>
+              <div class="fg">
+                <label>Oral Max Marks *</label>
+                <input type="number" name="oMax" min="0" value="5" required />
+              </div>
+              <div class="full">
+                <button type="submit" class="btn btn-primary" style="width:100%;">➕ Create Exam Type &amp; Sync</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>Manage Exam Types (${list.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Exam Name</th>
+                    <th>Max Marks</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map(ex => `
+                    <tr>
+                      <td><span class="badge b-blue">${ex.code}</span></td>
+                      <td><strong>${ex.name}</strong></td>
+                      <td>W: <strong>${ex.wMax}</strong> • O: <strong>${ex.oMax}</strong> (Tot: ${ex.wMax + ex.oMax})</td>
+                      <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="openEditExamTypeModal('${ex.id}')">✏️ Edit</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteExamType('${ex.id}')">🗑 Delete</button>
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
     }
 
     function normalizeState(raw) {
@@ -638,6 +911,9 @@
       m.adminControls.teacherTabs = Object.assign({}, DEFAULT_STATE.adminControls.teacherTabs, (raw && raw.adminControls && raw.adminControls.teacherTabs) || {});
       m.adminControls.studentTabs = Object.assign({}, DEFAULT_STATE.adminControls.studentTabs, (raw && raw.adminControls && raw.adminControls.studentTabs) || {});
       m.adminControls.examResultsVisibility = Object.assign({}, DEFAULT_STATE.adminControls.examResultsVisibility, (raw && raw.adminControls && raw.adminControls.examResultsVisibility) || {});
+      m.examTypes = Array.isArray(raw && raw.examTypes) && raw.examTypes.length
+        ? raw.examTypes
+        : JSON.parse(JSON.stringify(DEFAULT_EXAM_TYPES));
       m.progressFormat = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.progressFormat)), (raw && raw.progressFormat) || {});
       m.supabase = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SUPABASE)), (raw && raw.supabase) || {});
       if (!m.supabase.url) m.supabase.url = DEFAULT_SUPABASE.url;
@@ -665,7 +941,11 @@
       if (!m.classes.length) m.classes = ["NURSERY", "LKG", "UKG"];
       if (!Array.isArray(m.staffList)) m.staffList = JSON.parse(JSON.stringify(DEFAULT_STATE.staffList));
       if (!Array.isArray(m.feeTransactions)) m.feeTransactions = [];
+      m.feeTransactions = m.feeTransactions.map(t => Object.assign({ billName: "", billType: "", billData: "" }, t));
+      if (!Array.isArray(m.incomeRecords)) m.incomeRecords = [];
+      m.incomeRecords = m.incomeRecords.map(x => Object.assign({ billName: "", billType: "", billData: "" }, x));
       if (!Array.isArray(m.expenseRecords)) m.expenseRecords = [];
+      m.expenseRecords = m.expenseRecords.map(x => Object.assign({ billName: "", billType: "", billData: "" }, x));
       if (!Array.isArray(m.homeworkList)) m.homeworkList = [];
       m.homeworkList = m.homeworkList.map(h => Object.assign({}, h, { photo: h.photo || "" }));
       if (!Array.isArray(m.studentPhotos)) m.studentPhotos = [];
@@ -695,7 +975,6 @@
     }
 
     async function syncFromCloud(showAlert=false) {
-      // First check optional Node backend endpoint if available
       try {
         const r = await fetch("/api/erp-state");
         if (r.ok) {
@@ -925,10 +1204,10 @@
       if (session.role === "admin") return TABS_META;
       if (session.role === "teacher") {
         const map = state.adminControls.teacherTabs || {};
-        return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && map[t.id] !== false);
+        return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && t.id !== "examtypes" && map[t.id] !== false);
       }
       const map = state.adminControls.studentTabs || {};
-      return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && map[t.id] !== false);
+      return TABS_META.filter(t => t.id !== "supabase" && t.id !== "permissions" && t.id !== "classes" && t.id !== "examtypes" && map[t.id] !== false);
     }
 
     function updateSidebarTeacherCard() {
@@ -992,8 +1271,6 @@
       return { present, total, pct };
     }
 
-
-    // --- CLASS MANAGER & TEACHER CLASS-WISE STUDENTS ---
     function getClassOptions() {
       const list = Array.isArray(state.classes) && state.classes.length
         ? state.classes
@@ -1074,7 +1351,6 @@
       if (!confirm(msg)) return;
       state.classes = current.filter(c => c !== target);
       if (filterClass === target) filterClass = "ALL";
-      if (marksEntryClassFilter === target) marksEntryClassFilter = "ALL";
       autoSave();
       render();
     }
@@ -1147,20 +1423,21 @@
       if (currentTab === "dashboard") el.innerHTML = viewHomeAndDashboard();
       else if (currentTab === "permissions") el.innerHTML = viewAdminControlPermissions();
       else if (currentTab === "classes") el.innerHTML = viewClassManager();
+      else if (currentTab === "examtypes") el.innerHTML = viewExamTypeManager();
       else if (currentTab === "examresult") el.innerHTML = viewStudentExamResultPortal();
       else if (currentTab === "progress") el.innerHTML = viewLiveEditableFormattedProgressCard();
       else if (currentTab === "admission") el.innerHTML = viewAdmission();
       else if (currentTab === "staff") el.innerHTML = viewStaff();
       else if (currentTab === "attendance") el.innerHTML = viewAttendanceAndReport();
-      else if (currentTab === "fees") el.innerHTML = viewFeesAndExpenses();
+      else if (currentTab === "fees") el.innerHTML = viewFeesIncomeExpensesAndBills();
       else if (currentTab === "reminders") el.innerHTML = viewReminders();
       else if (currentTab === "media") el.innerHTML = viewPhotosAndClassVideos();
       else if (currentTab === "homework") el.innerHTML = viewHomework();
-      else if (currentTab === "allreports") el.innerHTML = viewAllReports();
+      else if (currentTab === "allreports") el.innerHTML = viewAllIncomeExpenseReports();
       else if (currentTab === "supabase") el.innerHTML = viewSupabaseSettings();
     }
 
-    // IMAGE COMPRESSOR
+    // IMAGE COMPRESSOR & BILL FILE READER WITH LIVE PREVIEW
     function readImageCompressed(file, maxDim, quality, cb) {
       const reader = new FileReader();
       reader.onload = ev => {
@@ -1177,6 +1454,143 @@
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    function readBillAttachment(file, cb) {
+      if (!file) return;
+      if (file.type && file.type.startsWith("image/")) {
+        readImageCompressed(file, 900, 0.85, dataUrl => {
+          cb({ name: file.name, type: "image/jpeg", data: dataUrl });
+        });
+        return;
+      }
+      if (file.size > 6 * 1024 * 1024) {
+        alert("Please upload PDF / bill file up to 6 MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        cb({
+          name: file.name,
+          type: file.type || "application/pdf",
+          data: ev.target.result
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderBillPreviewHtml(billObj, boxId, clearFnName) {
+      if (!billObj || !billObj.data) {
+        return `<div id="${boxId}" style="margin-top:8px;font-size:12px;color:#64748b;">No bill uploaded yet (JPG / PNG / PDF supported).</div>`;
+      }
+      const isPdf = (billObj.type && billObj.type.includes("pdf")) || String(billObj.data).startsWith("data:application/pdf");
+      return `
+        <div id="${boxId}" class="bill-preview-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <div>
+              <span class="badge b-green">Bill Ready for Preview</span>
+              <strong style="font-size:12.5px;margin-left:6px;">${billObj.name || "Uploaded Bill"}</strong>
+            </div>
+            ${clearFnName ? `<button type="button" class="btn btn-danger btn-sm" onclick="${clearFnName}()">✕ Remove Bill</button>` : ""}
+          </div>
+          ${isPdf
+            ? `<iframe class="bill-preview-pdf" src="${billObj.data}" title="Bill PDF Preview"></iframe>`
+            : `<img class="bill-preview-img" src="${billObj.data}" alt="Bill Preview" />`
+          }
+        </div>`;
+    }
+
+    function handleBillFileUpload(input, targetKey) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      readBillAttachment(file, billObj => {
+        if (targetKey === "fee") {
+          pendingFeeBill = billObj;
+          const wrap = document.getElementById("feeBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingFeeBill, "feeBillPreviewBox", "clearPendingFeeBill");
+        } else if (targetKey === "editFee") {
+          editFeeBill = billObj;
+          const wrap = document.getElementById("editFeeBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(editFeeBill, "editFeeBillPreviewBox", "clearEditFeeBill");
+        } else if (targetKey === "income") {
+          pendingIncomeBill = billObj;
+          const wrap = document.getElementById("incomeBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill");
+        } else if (targetKey === "expense") {
+          pendingExpenseBill = billObj;
+          const wrap = document.getElementById("expenseBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill");
+        } else if (targetKey === "editIncome") {
+          editIncomeBill = billObj;
+          const wrap = document.getElementById("editIncomeBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(editIncomeBill, "editIncomeBillPreviewBox", "clearEditIncomeBill");
+        } else if (targetKey === "editExpense") {
+          editExpenseBill = billObj;
+          const wrap = document.getElementById("editExpenseBillPreviewWrap");
+          if (wrap) wrap.innerHTML = renderBillPreviewHtml(editExpenseBill, "editExpenseBillPreviewBox", "clearEditExpenseBill");
+        }
+      });
+    }
+
+    function clearPendingIncomeBill() {
+      pendingIncomeBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("incomeBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill");
+    }
+
+    function clearPendingExpenseBill() {
+      pendingExpenseBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("expenseBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill");
+    }
+
+    function clearEditIncomeBill() {
+      editIncomeBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("editIncomeBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(editIncomeBill, "editIncomeBillPreviewBox", "clearEditIncomeBill");
+    }
+
+    function clearEditExpenseBill() {
+      editExpenseBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("editExpenseBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(editExpenseBill, "editExpenseBillPreviewBox", "clearEditExpenseBill");
+    }
+
+    function clearPendingFeeBill() {
+      pendingFeeBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("feeBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(pendingFeeBill, "feeBillPreviewBox", "clearPendingFeeBill");
+    }
+
+    function clearEditFeeBill() {
+      editFeeBill = { name: "", type: "", data: "" };
+      const wrap = document.getElementById("editFeeBillPreviewWrap");
+      if (wrap) wrap.innerHTML = renderBillPreviewHtml(editFeeBill, "editFeeBillPreviewBox", "clearEditFeeBill");
+    }
+
+    function openBillPreviewModal(recordType, recordId) {
+      const list = recordType === "fee" ? state.feeTransactions : (recordType === "income" ? state.incomeRecords : state.expenseRecords);
+      const item = list.find(x => x.id === recordId);
+      if (!item || !item.billData) {
+        alert("No bill attached to this entry.");
+        return;
+      }
+      const isPdf = (item.billType && item.billType.includes("pdf")) || String(item.billData).startsWith("data:application/pdf");
+      document.getElementById("modalTitle").textContent = `Bill Preview — ${item.title} (${item.category})`;
+      document.getElementById("modalBody").innerHTML = `
+        <div style="margin-bottom:10px;font-size:13px;color:#334155;">
+          <strong>Category:</strong> ${item.category} • <strong>Amount:</strong> ${inr(item.amount)} • <strong>Date:</strong> ${item.date}<br/>
+          <strong>Party / Particulars:</strong> ${item.party || "-"} • <strong>File:</strong> ${item.billName || "Bill"}
+        </div>
+        ${isPdf
+          ? `<iframe src="${item.billData}" style="width:100%;height:62vh;border:1px solid var(--border);border-radius:10px;" title="Bill PDF"></iframe>`
+          : `<div style="text-align:center;"><img src="${item.billData}" alt="${item.title}" style="max-width:100%;max-height:65vh;border-radius:10px;border:1px solid var(--border);" /></div>`
+        }
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <a class="btn btn-outline btn-sm" href="${item.billData}" download="${item.billName || (item.id + '_bill')}">⬇ Download Bill</a>
+          <button class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
     }
 
     // ADMIN SHOW / HIDE PERMISSIONS CONTROL PANEL
@@ -1210,6 +1624,7 @@
         return `<div class="card"><p>Only Admin can manage Show/Hide permissions.</p></div>`;
       }
       const controllableTabs = TABS_META.filter(t => t.id !== "permissions");
+      const examList = getExamTypesList();
       return `
         <div class="card">
           <div class="card-hdr">
@@ -1220,7 +1635,7 @@
             <button class="btn btn-accent btn-sm" onclick="autoSave();alert('Admin Show/Hide permissions saved!');">💾 Save Permissions</button>
           </div>
 
-                    <div class="grid-3" style="margin-bottom:14px;">
+          <div class="grid-3" style="margin-bottom:14px;">
             <div class="switch-row">
               <div>
                 <div style="font-weight:600;font-size:13px;">Teacher Can Edit Marks &amp; Progress</div>
@@ -1285,40 +1700,6 @@
             </div>
           </div>
 
-          <div class="grid-2" style="margin-bottom:18px;">
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:600;font-size:13px;">Student View Photos</div>
-                <div style="font-size:11.5px;color:#64748b;">Show/hide student photos inside student login</div>
-              </div>
-              <input type="checkbox" ${state.adminControls.studentCanViewPhotos !== false ? "checked" : ""} onchange="toggleFeaturePermission('studentCanViewPhotos', this.checked)" />
-            </div>
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:600;font-size:13px;">Student View Individual Videos</div>
-                <div style="font-size:11.5px;color:#64748b;">Show/hide individual student videos inside student login</div>
-              </div>
-              <input type="checkbox" ${state.adminControls.studentCanViewVideos !== false ? "checked" : ""} onchange="toggleFeaturePermission('studentCanViewVideos', this.checked)" />
-            </div>
-          </div>
-
-          <div class="grid-2" style="margin-bottom:18px;">
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:600;font-size:13px;">Student View Class Group Videos</div>
-                <div style="font-size:11.5px;color:#64748b;">Show/hide class group videos sent to all students</div>
-              </div>
-              <input type="checkbox" ${state.adminControls.studentCanViewClassVideos !== false ? "checked" : ""} onchange="toggleFeaturePermission('studentCanViewClassVideos', this.checked)" />
-            </div>
-            <div class="switch-row">
-              <div>
-                <div style="font-weight:600;font-size:13px;">Teacher Upload Photos &amp; Videos</div>
-                <div style="font-size:11.5px;color:#64748b;">Allow/lock teacher photo &amp; video uploads</div>
-              </div>
-              <input type="checkbox" ${state.adminControls.teacherCanUploadMedia !== false ? "checked" : ""} onchange="toggleFeaturePermission('teacherCanUploadMedia', this.checked)" />
-            </div>
-          </div>
-
           <div class="grid-2">
             <div class="card" style="margin-bottom:0;">
               <h4 style="margin-bottom:10px;color:#0d9488;">👩‍🏫 Teacher Login — Show / Hide Sections</h4>
@@ -1352,113 +1733,25 @@
           <div class="card" style="margin-top:18px;margin-bottom:0;">
             <div class="card-hdr">
               <div>
-                <h4>📊 FA-1, FA-2, FA-3, FA-4 &amp; SA-1, SA-2 Individual Student Results Show / Hide</h4>
-                <p style="font-size:12px;color:#64748b;">Admin permission controls which exam results (FA-1 to FA-4 and SA-1 to SA-2) are visible on individual student reports and progress cards.</p>
+                <h4>📊 Exam Types Individual Student Results Show / Hide</h4>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" onclick="autoSave();alert('FA-1..4 & SA-1..2 visibility permissions saved!');">💾 Save Exam Permissions</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="autoSave();alert('Exam visibility permissions saved!');">💾 Save Exam Permissions</button>
             </div>
             <div class="grid-3">
-              ${[
-                { key: "fa1", label: "FA-1 Result" },
-                { key: "fa2", label: "FA-2 Result" },
-                { key: "fa3", label: "FA-3 Result" },
-                { key: "fa4", label: "FA-4 Result" },
-                { key: "sa1", label: "SA-1 Result" },
-                { key: "sa2", label: "SA-2 Result" }
-              ].map(ex => {
+              ${examList.map(ex => {
                 const ev = state.adminControls.examResultsVisibility || {};
-                const on = ev[ex.key] !== false;
+                const on = ev[ex.id] !== false;
                 return `<div class="switch-row">
-                  <span style="font-size:13px;font-weight:600;">${ex.label}</span>
+                  <span style="font-size:13px;font-weight:600;">${ex.code} — ${ex.name}</span>
                   <span class="badge ${on ? "b-green" : "b-red"}" style="margin-right:auto;">${on ? "SHOW" : "HIDE"}</span>
-                  <input type="checkbox" ${on ? "checked" : ""} onchange="toggleExamResultVisibility('${ex.key}', this.checked)" />
+                  <input type="checkbox" ${on ? "checked" : ""} onchange="toggleExamResultVisibility('${ex.id}', this.checked)" />
                 </div>`;
               }).join("")}
-            </div>
-          </div>
-
-          <div class="card" style="margin-top:18px;margin-bottom:0;">
-            <div class="card-hdr">
-              <div>
-                <h4>🎓 Individual Student Login Username &amp; Password Set</h4>
-                <p style="font-size:12px;color:#64748b;">Set separate Username and Password for each individual student. Changes auto-save and work immediately on Student Login.</p>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="resetAllStudentCredsToId()">↺ Reset All to Student ID</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="autoSave();alert('All individual student usernames & passwords saved!');">💾 Save All Student Logins</button>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Student ID</th>
-                    <th>Student Name</th>
-                    <th>Class</th>
-                    <th>Individual Student Username</th>
-                    <th>Individual Student Password</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${state.students.map(s => {
-                    const uVal = (s.username !== undefined && s.username !== null && String(s.username).trim() !== "") ? s.username : s.id;
-                    const pVal = (s.password !== undefined && s.password !== null && String(s.password).trim() !== "") ? s.password : s.id;
-                    return `<tr>
-                      <td><strong>${s.id}</strong></td>
-                      <td><strong>${s.name}</strong></td>
-                      <td><span class="badge b-blue">${s.className}</span></td>
-                      <td>
-                        <input type="text" id="stu-cred-user-${s.id}" value="${uVal}" oninput="onStudentCredChange('${s.id}','username',this.value)" placeholder="Enter student username" />
-                      </td>
-                      <td>
-                        <input type="text" id="stu-cred-pass-${s.id}" value="${pVal}" oninput="onStudentCredChange('${s.id}','password',this.value)" placeholder="Enter student password" />
-                      </td>
-                      <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-accent btn-sm" onclick="saveIndividualStudentCreds('${s.id}')">Save</button>
-                      </td>
-                    </tr>`;
-                  }).join("")}
-                </tbody>
-              </table>
             </div>
           </div>
         </div>`;
     }
 
-
-    function onStudentCredChange(studentId, field, rawVal) {
-      if (!session || session.role !== "admin") return;
-      const stu = state.students.find(s => s.id === studentId);
-      if (!stu) return;
-      stu[field] = rawVal;
-      autoSave();
-    }
-
-    function saveIndividualStudentCreds(studentId) {
-      if (!session || session.role !== "admin") return;
-      const uEl = document.getElementById("stu-cred-user-" + studentId);
-      const pEl = document.getElementById("stu-cred-pass-" + studentId);
-      const stu = state.students.find(s => s.id === studentId);
-      if (!stu) return;
-      if (uEl) stu.username = uEl.value.trim() || stu.id;
-      if (pEl) stu.password = pEl.value.trim() || stu.id;
-      autoSave();
-      alert(`Saved login for ${stu.name}: Username="${stu.username}", Password="${stu.password}"`);
-    }
-
-    function resetAllStudentCredsToId() {
-      if (!session || session.role !== "admin") return;
-      if (!confirm("Reset all students' username and password to their Student ID?")) return;
-      state.students = state.students.map(s => Object.assign({}, s, {
-        username: String(s.id),
-        password: String(s.id)
-      }));
-      autoSave();
-      render();
-    }
-
-    // HOME PAGE WITH PHOTO + LOGO SETTING
     function handleHomePhotoUpload(input) {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -1480,8 +1773,7 @@
       });
     }
 
-
-    // STUDENT EXAM RESULT PORTAL (integrated from index (1).html)
+    // STUDENT EXAM RESULT PORTAL
     let selectedPortalExam = "sa1";
 
     function viewStudentExamResultPortal() {
@@ -1496,24 +1788,18 @@
       }
       const stu = list.find(s => s.id === progressStudentId) || list[0];
       stu.marks = ensureStudentMarks(stu);
+      const classSubjects = getSubjectsForClass(stu.className);
 
-      const allExams = [
-        { key: "fa1", wField: "fa1_w", oField: "fa1_o", label: "Formative Assessment-1 (FA-1)", short: "FA-1", wMax: 20, oMax: 5 },
-        { key: "fa2", wField: "fa2_w", oField: "fa2_o", label: "Formative Assessment-2 (FA-2)", short: "FA-2", wMax: 20, oMax: 5 },
-        { key: "fa3", wField: "fa3_w", oField: "fa3_o", label: "Formative Assessment-3 (FA-3)", short: "FA-3", wMax: 20, oMax: 5 },
-        { key: "fa4", wField: "fa4_w", oField: "fa4_o", label: "Formative Assessment-4 (FA-4)", short: "FA-4", wMax: 20, oMax: 5 },
-        { key: "sa1", wField: "sa1_w", oField: "sa1_o", label: "Summative Assessment-1 (SA-1)", short: "SA-1", wMax: 40, oMax: 10 },
-        { key: "sa2", wField: "sa2_w", oField: "sa2_o", label: "Summative Assessment-2 (SA-2)", short: "SA-2", wMax: 40, oMax: 10 }
-      ].filter(ex => isExamAllowedByAdmin(ex.key));
+      const allExams = getExamTypesList().filter(ex => isExamAllowedByAdmin(ex.id));
 
       if (!allExams.length) {
         return `<div class="card"><p style="color:#dc2626;font-weight:600;">All exam results are currently hidden by Admin.</p></div>`;
       }
 
-      if (!allExams.some(ex => ex.key === selectedPortalExam)) {
-        selectedPortalExam = allExams[0].key;
+      if (!allExams.some(ex => ex.id === selectedPortalExam)) {
+        selectedPortalExam = allExams[0].id;
       }
-      const curIdx = allExams.findIndex(ex => ex.key === selectedPortalExam);
+      const curIdx = allExams.findIndex(ex => ex.id === selectedPortalExam);
       const curEx = allExams[curIdx];
       const prevEx = curIdx > 0 ? allExams[curIdx - 1] : null;
 
@@ -1526,10 +1812,10 @@
       let prevTotalMax = 0;
       let prevTotalObt = 0;
 
-      const rowsHtml = SUBJECTS.map(sub => {
-        const m = stu.marks[sub];
-        const w = Number(m[curEx.wField] || 0);
-        const o = Number(m[curEx.oField] || 0);
+      const rowsHtml = classSubjects.map(sub => {
+        const em = getStudentExamMarks(stu, sub, curEx);
+        const w = em.w;
+        const o = em.o;
         const subObt = (showW ? w : 0) + (showO ? o : 0);
         const subMax = (showW ? curEx.wMax : 0) + (showO ? curEx.oMax : 0);
         totalObt += subObt;
@@ -1538,9 +1824,8 @@
         const grd = computeGrade(pct);
 
         if (prevEx) {
-          const pw = Number(m[prevEx.wField] || 0);
-          const po = Number(m[prevEx.oField] || 0);
-          prevTotalObt += (showW ? pw : 0) + (showO ? po : 0);
+          const pem = getStudentExamMarks(stu, sub, prevEx);
+          prevTotalObt += (showW ? pem.w : 0) + (showO ? pem.o : 0);
           prevTotalMax += (showW ? prevEx.wMax : 0) + (showO ? prevEx.oMax : 0);
         }
 
@@ -1580,7 +1865,7 @@
               <div class="filter-group">
                 <label for="portalExamSelect">Select Examination</label>
                 <select id="portalExamSelect" class="exam-select" onchange="selectedPortalExam=this.value;">
-                  ${allExams.map(ex => `<option value="${ex.key}" ${ex.key===selectedPortalExam?"selected":""}>${ex.label} 2026</option>`).join("")}
+                  ${allExams.map(ex => `<option value="${ex.id}" ${ex.id===selectedPortalExam?"selected":""}>${ex.name} (${ex.code}) 2026</option>`).join("")}
                 </select>
               </div>
               <button type="button" class="btn-view-result" onclick="selectedPortalExam=document.getElementById('portalExamSelect').value;render();">🔍 View Result</button>
@@ -1597,6 +1882,7 @@
                 <div class="student-badges">
                   <span class="pill-info">👨 Father: ${stu.fatherName || "-"}</span>
                   <span class="pill-info">📅 Academic Year: ${state.school.academicYear}</span>
+                  <span class="pill-info">📚 Subjects: ${classSubjects.length} (${isHindiAllowedForClass(stu.className) ? "Incl. Hindi" : "No Hindi"})</span>
                 </div>
               </div>
             </div>
@@ -1648,7 +1934,7 @@
           </div>
 
           <div class="card">
-            <h3 style="margin-bottom:8px;">Subject-wise Marks — ${curEx.label}</h3>
+            <h3 style="margin-bottom:8px;">Subject-wise Marks — ${curEx.name} (${curEx.code}) • ${stu.className}</h3>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1668,11 +1954,11 @@
             <h3>📈 Exam Comparison</h3>
             <div class="comparison-cols">
               <div class="comp-col">
-                <small>${prevEx ? `Previous Exam (${prevEx.short})` : "Previous Exam"}</small>
+                <small>${prevEx ? `Previous Exam (${prevEx.code})` : "Previous Exam"}</small>
                 <strong>${prevEx ? `${prevPct}% (${prevTotalObt}/${prevTotalMax})` : "No earlier exam"}</strong>
               </div>
               <div class="comp-col">
-                <small>Current Exam (${curEx.short})</small>
+                <small>Current Exam (${curEx.code})</small>
                 <strong>${overallPct}% (${totalObt}/${totalMax})</strong>
               </div>
             </div>
@@ -1680,21 +1966,15 @@
         </div>`;
     }
 
-    function handleTeacherSelfPhotoUpload(input) {
-      if (!session || session.role !== "teacher") return;
-      const file = input.files && input.files[0];
-      if (!file) return;
-      readImageCompressed(file, 260, 0.85, dataUrl => {
-        session.photo = dataUrl;
-        state.staffList = state.staffList.map(st => {
-          if (st.id === session.staffId || st.name === session.name) {
-            return Object.assign({}, st, { photo: dataUrl });
-          }
-          return st;
-        });
-        autoSave();
-        render();
-      });
+    function getTotalIncomeAmount() {
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      return paidSchoolFee + paidVanFee + otherIncome;
+    }
+
+    function getTotalExpenseAmount() {
+      return state.expenseRecords.reduce((a,e)=>a+Number(e.amount||0),0);
     }
 
     function viewHomeAndDashboard() {
@@ -1704,7 +1984,9 @@
       const canSeeFees = !isStudent || state.adminControls.studentCanViewFees !== false;
       const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
       const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
-      const totalExp = state.expenseRecords.reduce((a,e)=>a+Number(e.amount||0),0);
+      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalIncome = paidSchoolFee + paidVanFee + otherIncome;
+      const totalExp = getTotalExpenseAmount();
       const homeImg = state.school.homePhoto || EMBEDDED_HOME_PHOTO;
 
       return `
@@ -1731,19 +2013,20 @@
           </div>
           <img src="${homeImg}" class="home-hero-photo" alt="School Home Photo" onerror="this.style.display='none'" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="switchTab('progress')">🎓 Live Progress Card</button>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees, Income, Expenses &amp; Bills</button>
+            <button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>
+            ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">📝 Exam Type (Create / Edit / Delete)</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
             <button class="btn btn-outline btn-sm" onclick="switchTab('attendance')">✅ Attendance &amp; Report</button>
-            <button class="btn btn-outline btn-sm" onclick="switchTab('homework')">📚 Homework &amp; SMS</button>
           </div>
         </div>
 
         ${isTeacher ? "" : `
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-val">${state.students.length}</div><div class="kpi-note">Staff count: ${state.staffList.length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">School + Van Fees Paid</div><div class="kpi-val" style="color:#0d9488;">${canSeeFees ? inr(paidSchoolFee + paidVanFee) : "Restricted"}</div><div class="kpi-note">${canSeeFees ? `School: ${inr(paidSchoolFee)} • Van: ${inr(paidVanFee)}` : "Hidden by Admin"}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Total Expenses</div><div class="kpi-val" style="color:#dc2626;">${canSeeFees ? inr(totalExp) : "Restricted"}</div><div class="kpi-note">Salary, Rent &amp; Other Expenses</div></div>
-          <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${canSeeFees ? inr((paidSchoolFee + paidVanFee) - totalExp) : "Restricted"}</div><div class="kpi-note">Academic Year ${state.school.academicYear}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total All Income</div><div class="kpi-val" style="color:#0d9488;">${canSeeFees ? inr(totalIncome) : "Restricted"}</div><div class="kpi-note">${canSeeFees ? `Fees: ${inr(paidSchoolFee + paidVanFee)} • Other Income: ${inr(otherIncome)}` : "Hidden by Admin"}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total All Expenses</div><div class="kpi-val" style="color:#dc2626;">${canSeeFees ? inr(totalExp) : "Restricted"}</div><div class="kpi-note">Salary, Rent &amp; Other Expenses</div></div>
+          <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${canSeeFees ? inr(totalIncome - totalExp) : "Restricted"}</div><div class="kpi-note">Academic Year ${state.school.academicYear}</div></div>
         </div>`}`;
     }
 
@@ -2202,7 +2485,7 @@
             <h3>Student Attendance &amp; Student Report</h3>
             <div style="display:flex;gap:8px;">
               <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Report Excel</button>
-              <button class="btn btn-primary btn-sm" onclick="printAllSummaryPDF()">📄 A4 Landscape PDF</button>
+              <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF()">📄 Income &amp; Expense PDF</button>
             </div>
           </div>
           <div class="toolbar">
@@ -2255,226 +2538,7 @@
         </div>`;
     }
 
-
-    let marksEntryClassFilter = "ALL";
-    let marksEntryExamFilter = "ALL";
-
-    function canEditWrittenNow() {
-      if (!session) return false;
-      if (session.role === "admin") return true;
-      if (session.role === "teacher") {
-        return state.adminControls.teacherCanEditProgress !== false && state.adminControls.teacherCanEnterWritten !== false;
-      }
-      return false;
-    }
-
-    function canEditOralNow() {
-      if (!session) return false;
-      if (session.role === "admin") return true;
-      if (session.role === "teacher") {
-        return state.adminControls.teacherCanEditProgress !== false && state.adminControls.teacherCanEnterOral !== false;
-      }
-      return false;
-    }
-
-    function viewMarksEntryAndStudentResult() {
-      const isStudent = session && session.role === "student";
-      const isAdmin = session && session.role === "admin";
-      const allExams = [
-        { key: "fa1", wField: "fa1_w", oField: "fa1_o", label: "FA-1", wMax: 18, oMax: 4 },
-        { key: "fa2", wField: "fa2_w", oField: "fa2_o", label: "FA-2", wMax: 18, oMax: 4 },
-        { key: "fa3", wField: "fa3_w", oField: "fa3_o", label: "FA-3", wMax: 19, oMax: 5 },
-        { key: "fa4", wField: "fa4_w", oField: "fa4_o", label: "FA-4", wMax: 19, oMax: 5 },
-        { key: "sa1", wField: "sa1_w", oField: "sa1_o", label: "SA-1", wMax: 36, oMax: 8 },
-        { key: "sa2", wField: "sa2_w", oField: "sa2_o", label: "SA-2", wMax: 38, oMax: 9 }
-      ];
-
-      if (isStudent) {
-        if (state.adminControls.studentCanViewMarks === false) {
-          return `<div class="card"><p>Your exam results are currently hidden by Admin permission.</p></div>`;
-        }
-        const stu = state.students.find(s => s.id === session.studentId) || state.students[0];
-        if (!stu) return `<div class="card"><p>Student record not found.</p></div>`;
-        stu.marks = ensureStudentMarks(stu);
-
-        const showW = state.adminControls.studentShowWrittenMarks !== false;
-        const showO = state.adminControls.studentShowOralMarks !== false;
-        const showGP = state.adminControls.studentShowGradeAndPct !== false;
-        const visibleExams = allExams.filter(ex => isExamAllowedByAdmin(ex.key));
-
-        let grandAll = 0;
-        let maxAll = 0;
-
-        const rows = SUBJECTS.map(sub => {
-          const m = stu.marks[sub];
-          let subTotal = 0;
-          let subMax = 0;
-          const cols = visibleExams.map(ex => {
-            const w = Number(m[ex.wField] || 0);
-            const o = Number(m[ex.oField] || 0);
-            const exTot = (showW ? w : 0) + (showO ? o : 0);
-            const exMax = (showW ? ex.wMax : 0) + (showO ? ex.oMax : 0);
-            subTotal += exTot;
-            subMax += exMax;
-            let parts = [];
-            if (showW) parts.push(`W:${w}`);
-            if (showO) parts.push(`O:${o}`);
-            const detail = parts.length ? ` <span style="font-size:11px;color:#64748b;">(${parts.join(" ")})</span>` : "";
-            return `<td><strong>${exTot}</strong>${detail}</td>`;
-          }).join("");
-
-          grandAll += subTotal;
-          maxAll += subMax;
-          const pct = subMax > 0 ? ((subTotal / subMax) * 100).toFixed(1) : "0.0";
-          const grd = computeGrade(Number(pct));
-
-          return `<tr>
-            <td><strong>${sub}</strong></td>
-            ${cols}
-            <td><strong>${subTotal}</strong> / ${subMax}</td>
-            ${showGP ? `<td><span class="badge b-blue">${pct}% • ${grd}</span></td>` : ""}
-          </tr>`;
-        }).join("");
-
-        const overallPct = maxAll > 0 ? ((grandAll / maxAll) * 100).toFixed(1) : "0.0";
-        const overallGrade = computeGrade(Number(overallPct));
-
-        return `
-          <div class="card">
-            <div class="card-hdr">
-              <div style="display:flex;align-items:center;gap:12px;">
-                ${avatarHtml(stu.photo, stu.name, 52)}
-                <div>
-                  <h3>🎓 My Individual Exam Results (FA-1..4 &amp; SA-1..2)</h3>
-                  <div style="font-size:12.5px;color:#475569;"><strong>${stu.name}</strong> • ID: ${stu.id} • Class: ${stu.className} • Father: ${stu.fatherName || "-"}</div>
-                </div>
-              </div>
-              <div style="text-align:right;">
-                <span class="badge b-green" style="font-size:12.5px;">Total: ${grandAll} / ${maxAll}</span>
-                ${showGP ? `<div style="font-size:12.5px;font-weight:700;color:#1e3a8a;margin-top:4px;">Result: ${overallPct}% • Grade ${overallGrade}</div>` : ""}
-              </div>
-            </div>
-
-            ${visibleExams.length ? `
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Subject</th>
-                    ${visibleExams.map(ex => `<th>${ex.label}</th>`).join("")}
-                    <th>Subject Total</th>
-                    ${showGP ? `<th>% &amp; Grade</th>` : ""}
-                  </tr>
-                </thead>
-                <tbody>${rows}</tbody>
-              </table>
-            </div>` : `<div style="padding:14px;background:#fef2f2;color:#991b1b;border-radius:8px;">Exam results are currently hidden by Admin.</div>`}
-          </div>`;
-      }
-
-      const filteredStudents = state.students.filter(s => marksEntryClassFilter === "ALL" || s.className === marksEntryClassFilter);
-      if (!progressStudentId || !filteredStudents.some(s => s.id === progressStudentId)) {
-        progressStudentId = filteredStudents.length ? filteredStudents[0].id : (state.students[0] ? state.students[0].id : "");
-      }
-      const stu = state.students.find(s => s.id === progressStudentId) || filteredStudents[0];
-      if (!stu) return `<div class="card"><p>No student found.</p></div>`;
-      stu.marks = ensureStudentMarks(stu);
-
-      const activeExams = marksEntryExamFilter === "ALL"
-        ? allExams
-        : allExams.filter(ex => ex.key === marksEntryExamFilter);
-
-      const canW = canEditWrittenNow();
-      const canO = canEditOralNow();
-
-      const tableRows = SUBJECTS.map(sub => {
-        const m = stu.marks[sub];
-        const sum = computeSubjectSummary(m);
-        return `<tr>
-          <td><strong>${sub}</strong></td>
-          ${activeExams.map(ex => `
-            <td>
-              <input type="number" class="marks-input" value="${Number(m[ex.wField] || 0)}" ${canW ? "" : "disabled"}
-                title="${ex.label} Written (Max ${ex.wMax})"
-                oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.wField}',this.value)" />
-            </td>
-            <td>
-              <input type="number" class="marks-input" value="${Number(m[ex.oField] || 0)}" ${canO ? "" : "disabled"}
-                title="${ex.label} Oral (Max ${ex.oMax})"
-                oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.oField}',this.value)" />
-            </td>
-          `).join("")}
-          <td><strong id="pc-oral-${sub}">${sum.oralTotal}</strong></td>
-          <td><strong id="pc-grand-${sub}">${sum.grand}</strong> / 200</td>
-          <td><span class="badge b-blue" id="pc-grade-${sub}">${sum.grade}</span></td>
-        </tr>`;
-      }).join("");
-
-      return `
-        <div class="card">
-          <div class="card-hdr">
-            <div>
-              <h3>📝 All Exams Marks Entry — Written &amp; Oral (FA-1..4 &amp; SA-1..2)</h3>
-              <p style="font-size:12px;color:#64748b;">Enter Written (W) and Oral (O) marks for every subject across FA-1, FA-2, FA-3, FA-4, SA-1 &amp; SA-2. Auto-saves to cloud &amp; updates student view immediately.</p>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Controls</button>` : ""}
-              <button type="button" class="btn btn-accent btn-sm" onclick="autoSave();alert('All Oral & Written marks saved!');">💾 Save All Marks</button>
-            </div>
-          </div>
-
-          <div class="toolbar">
-            <div>
-              <label style="font-size:12px;font-weight:600;">Class Filter</label>
-              <select onchange="marksEntryClassFilter=this.value;render();">
-                <option value="ALL" ${marksEntryClassFilter==="ALL"?"selected":""}>ALL CLASSES</option>
-                <option value="NURSERY" ${marksEntryClassFilter==="NURSERY"?"selected":""}>NURSERY</option>
-                <option value="LKG" ${marksEntryClassFilter==="LKG"?"selected":""}>LKG</option>
-                <option value="UKG" ${marksEntryClassFilter==="UKG"?"selected":""}>UKG</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:12px;font-weight:600;">Select Student</label>
-              <select onchange="progressStudentId=this.value;render();">
-                ${filteredStudents.map(s => `<option value="${s.id}" ${s.id===stu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label style="font-size:12px;font-weight:600;">Exam Filter</label>
-              <select onchange="marksEntryExamFilter=this.value;render();">
-                <option value="ALL" ${marksEntryExamFilter==="ALL"?"selected":""}>All Exams (FA-1..4 &amp; SA-1..2)</option>
-                ${allExams.map(ex => `<option value="${ex.key}" ${marksEntryExamFilter===ex.key?"selected":""}>${ex.label} Only</option>`).join("")}
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-bottom:10px;font-size:12px;color:#475569;display:flex;gap:14px;flex-wrap:wrap;">
-            <span><strong>Written Entry:</strong> <span class="badge ${canW?"b-green":"b-red"}">${canW?"Enabled":"Locked by Admin"}</span></span>
-            <span><strong>Oral Entry:</strong> <span class="badge ${canO?"b-green":"b-red"}">${canO?"Enabled":"Locked by Admin"}</span></span>
-            <span><strong>Selected Student:</strong> ${stu.name} (${stu.id} • ${stu.className})</span>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th rowspan="2">Subject</th>
-                  ${activeExams.map(ex => `<th colspan="2">${ex.label} (W:${ex.wMax} / O:${ex.oMax})</th>`).join("")}
-                  <th rowspan="2">Oral Tot</th>
-                  <th rowspan="2">Grand Tot</th>
-                  <th rowspan="2">Grade</th>
-                </tr>
-                <tr>
-                  ${activeExams.map(() => `<th>Written</th><th>Oral</th>`).join("")}
-                </tr>
-              </thead>
-              <tbody>${tableRows}</tbody>
-            </table>
-          </div>
-        </div>`;
-    }
-
-
+    // MEDIA
     let pendingStudentPhotoData = "";
     let pendingStudentVideoData = "";
     let pendingGroupVideoData = "";
@@ -2579,8 +2643,7 @@
       const recipientIds = recipients.map(s => s.id);
       const batchId = "GRPVID-" + Date.now().toString().slice(-5);
 
-      const alreadySent = state.classGroupVideos.some(v => v.id === batchId);
-      if (!alreadySent) {
+      if (!state.classGroupVideos.some(v => v.id === batchId)) {
         state.classGroupVideos.unshift({
           id: batchId,
           targetClass,
@@ -2628,12 +2691,8 @@
         const showIndivVid = state.adminControls.studentCanViewVideos !== false;
         const showGrpVid = state.adminControls.studentCanViewClassVideos !== false;
 
-        const myPhotos = showPhotos
-          ? state.studentPhotos.filter(p => p.studentId === stu.id)
-          : [];
-        const myVideos = showIndivVid
-          ? state.studentVideos.filter(v => v.studentId === stu.id)
-          : [];
+        const myPhotos = showPhotos ? state.studentPhotos.filter(p => p.studentId === stu.id) : [];
+        const myVideos = showIndivVid ? state.studentVideos.filter(v => v.studentId === stu.id) : [];
         const myGroupVideos = showGrpVid
           ? state.classGroupVideos.filter(gv =>
               gv.targetClass === "ALL" ||
@@ -2727,9 +2786,7 @@
                 <label>Target Class (One-Time Send to All)</label>
                 <select name="targetClass" ${canUpload ? "" : "disabled"}>
                   <option value="ALL">ALL CLASSES (All Students)</option>
-                  <option value="NURSERY">NURSERY (All Nursery Students)</option>
-                  <option value="LKG">LKG (All LKG Students)</option>
-                  <option value="UKG">UKG (All UKG Students)</option>
+                  ${getClassOptions().map(c => `<option value="${c}">${c} (All ${c} Students)</option>`).join("")}
                 </select>
               </div>
               <div class="fg full"><label>Group Video Title</label><input name="title" placeholder="Annual Day / Group Activity" ${canUpload ? "" : "disabled"} /></div>
@@ -2776,7 +2833,7 @@
         </div>`;
     }
 
-    // FULL LIVE EDITABLE + FORMATTED PROGRESS CARD
+    // LIVE EDITABLE + FORMATTED PROGRESS CARD
     function computeGrade(pct) {
       if (pct >= 85) return "A+";
       if (pct >= 70) return "A";
@@ -2785,17 +2842,50 @@
       return "C";
     }
 
-    function computeSubjectSummary(m) {
-      const fa1 = Number(m.fa1_w||0) + Number(m.fa1_o||0);
-      const fa2 = Number(m.fa2_w||0) + Number(m.fa2_o||0);
-      const fa3 = Number(m.fa3_w||0) + Number(m.fa3_o||0);
-      const fa4 = Number(m.fa4_w||0) + Number(m.fa4_o||0);
-      const sa1 = Number(m.sa1_w||0) + Number(m.sa1_o||0);
-      const sa2 = Number(m.sa2_w||0) + Number(m.sa2_o||0);
-      const oralTotal = Number(m.fa1_o||0) + Number(m.fa2_o||0) + Number(m.fa3_o||0) + Number(m.fa4_o||0) + Number(m.sa1_o||0) + Number(m.sa2_o||0);
-      const grand = fa1 + fa2 + fa3 + fa4 + sa1 + sa2;
-      const pct = ((grand / 200) * 100);
-      return { fa1, fa2, fa3, fa4, sa1, sa2, oralTotal, grand, pct: pct.toFixed(1), grade: computeGrade(pct) };
+    function getSubjectMaxMarksTotal(examList, fmt) {
+      let tot = 0;
+      examList.forEach(ex => {
+        if (!isExamAllowedByAdmin(ex.id)) return;
+        const isFa = ex.code.toUpperCase().startsWith("FA");
+        const isSa = ex.code.toUpperCase().startsWith("SA");
+        if (isFa && !fmt.showFaCols) return;
+        if (isSa && !fmt.showSaCols) return;
+        tot += Number(ex.wMax || 0) + (fmt.showOralCols ? Number(ex.oMax || 0) : 0);
+      });
+      return tot > 0 ? tot : 200;
+    }
+
+    function computeSubjectSummary(stu, sub, examList, fmt) {
+      const m = (stu.marks && stu.marks[sub]) || {};
+      let oralTotal = 0;
+      let grand = 0;
+      let maxSub = 0;
+      const examTotals = {};
+
+      examList.forEach(ex => {
+        const em = getStudentExamMarks(stu, sub, ex);
+        const exTot = Number(em.w || 0) + Number(em.o || 0);
+        examTotals[ex.id] = exTot;
+        if (!isExamAllowedByAdmin(ex.id)) return;
+        const isFa = ex.code.toUpperCase().startsWith("FA");
+        const isSa = ex.code.toUpperCase().startsWith("SA");
+        if (isFa && !fmt.showFaCols) return;
+        if (isSa && !fmt.showSaCols) return;
+        oralTotal += Number(em.o || 0);
+        grand += Number(em.w || 0) + (fmt.showOralCols ? Number(em.o || 0) : 0);
+        maxSub += Number(ex.wMax || 0) + (fmt.showOralCols ? Number(ex.oMax || 0) : 0);
+      });
+
+      const pct = maxSub > 0 ? ((grand / maxSub) * 100) : 0;
+      return {
+        examTotals,
+        oralTotal,
+        grand,
+        maxSub: maxSub > 0 ? maxSub : 200,
+        pct: pct.toFixed(1),
+        grade: computeGrade(pct),
+        remark: m.remark || ""
+      };
     }
 
     function canEditProgressCardNow() {
@@ -2805,26 +2895,29 @@
       return false;
     }
 
-    // Live in-place recalculation without destroying input focus!
     function refreshProgressCardLiveTotals(studentId) {
       const stu = state.students.find(s => s.id === studentId);
       if (!stu) return;
       stu.marks = ensureStudentMarks(stu);
+      const classSubjects = getSubjectsForClass(stu.className);
+      const examList = getExamTypesList();
+      const fmt = state.progressFormat;
       let totalObtained = 0;
-      const maxTotal = SUBJECTS.length * 200;
+      let maxTotal = 0;
 
-      SUBJECTS.forEach(sub => {
-        const sum = computeSubjectSummary(stu.marks[sub]);
+      classSubjects.forEach(sub => {
+        const sum = computeSubjectSummary(stu, sub, examList, fmt);
         totalObtained += sum.grand;
+        maxTotal += sum.maxSub;
         const oralCell = document.getElementById(`pc-oral-${sub}`);
         const grandCell = document.getElementById(`pc-grand-${sub}`);
         const gradeCell = document.getElementById(`pc-grade-${sub}`);
         if (oralCell) oralCell.textContent = sum.oralTotal;
-        if (grandCell) grandCell.textContent = sum.grand;
+        if (grandCell) grandCell.textContent = `${sum.grand} / ${sum.maxSub}`;
         if (gradeCell) gradeCell.textContent = sum.grade;
       });
 
-      const pct = ((totalObtained / maxTotal) * 100).toFixed(1);
+      const pct = maxTotal > 0 ? ((totalObtained / maxTotal) * 100).toFixed(1) : "0.0";
       const grade = computeGrade(Number(pct));
       const grandEl = document.getElementById("pcOverallGrand");
       const pctEl = document.getElementById("pcOverallPctGrade");
@@ -2832,15 +2925,17 @@
       if (pctEl) pctEl.textContent = `${pct}% • Grade ${grade}`;
     }
 
-    function onLiveMarkInput(studentId, subject, field, rawVal) {
+    function onLiveMarkInput(studentId, subject, examId, part, rawVal) {
       if (!canEditProgressCardNow()) return;
       const stu = state.students.find(s => s.id === studentId);
       if (!stu) return;
+      if (subject === HINDI_SUBJECT && !isHindiAllowedForClass(stu.className)) return;
       stu.marks = ensureStudentMarks(stu);
-      if (field === "remark") {
-        stu.marks[subject][field] = rawVal;
+      if (part === "remark") {
+        stu.marks[subject].remark = rawVal;
       } else {
-        stu.marks[subject][field] = Number(rawVal || 0);
+        const ex = getExamTypesList().find(x => x.id === examId);
+        if (ex) setStudentExamMarks(stu, subject, ex, part, rawVal);
       }
       refreshProgressCardLiveTotals(studentId);
       autoSave();
@@ -2859,6 +2954,9 @@
       const attEl = document.getElementById("pcAttSummary");
       if (attEl) attEl.textContent = `${att.present} / ${att.total} Days (${att.pct}%)`;
       autoSave();
+      if (field === "className") {
+        render();
+      }
     }
 
     function onLiveFormatChange(key, val, rerender=false) {
@@ -2894,6 +2992,12 @@
       });
     }
 
+    function isExamAllowedByAdmin(examKey) {
+      if (session && session.role === "admin") return true;
+      const ev = (state.adminControls && state.adminControls.examResultsVisibility) || {};
+      return ev[examKey] !== false;
+    }
+
     function viewLiveEditableFormattedProgressCard() {
       const isStudent = session && session.role === "student";
       if (isStudent && state.adminControls.studentCanViewMarks === false) {
@@ -2907,41 +3011,48 @@
 
       const stu = availableStudents.find(s => s.id === progressStudentId) || availableStudents[0];
       stu.marks = ensureStudentMarks(stu);
+      const classSubjects = getSubjectsForClass(stu.className);
+      const hindiEnabled = isHindiAllowedForClass(stu.className);
       const att = getStudentAttStats(stu);
       const sigs = state.school.signatures || {};
       const fmt = state.progressFormat;
       const editable = canEditProgressCardNow();
       const isAdmin = session && session.role === "admin";
+      const visibleExams = getExamTypesList().filter(ex => {
+        if (!isExamAllowedByAdmin(ex.id)) return false;
+        const isFa = ex.code.toUpperCase().startsWith("FA");
+        const isSa = ex.code.toUpperCase().startsWith("SA");
+        if (isFa && !fmt.showFaCols) return false;
+        if (isSa && !fmt.showSaCols) return false;
+        return true;
+      });
 
       let totalObtained = 0;
-      const maxTotal = SUBJECTS.length * 200;
+      let maxTotal = 0;
 
-      const rowsHtml = SUBJECTS.map(sub => {
-        const m = stu.marks[sub];
-        const sum = computeSubjectSummary(m);
+      const rowsHtml = classSubjects.map(sub => {
+        const sum = computeSubjectSummary(stu, sub, visibleExams, fmt);
         totalObtained += sum.grand;
+        maxTotal += sum.maxSub;
         const dis = editable ? "" : "disabled";
+        const examCells = visibleExams.map(ex => {
+          const em = getStudentExamMarks(stu, sub, ex);
+          return `<td><input type="number" class="marks-input" value="${em.w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.id}','w',this.value)" /></td>` +
+            (fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${em.o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.id}','o',this.value)" /></td>` : "");
+        }).join("");
+
         return `
           <tr>
-            <td><strong>${sub}</strong></td>
-            ${fmt.showFaCols ? `
-              ${isExamAllowedByAdmin("fa1") ? `<td><input type="number" class="marks-input" value="${m.fa1_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa1_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.fa1_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa1_o',this.value)" /></td>` : ""}` : ""}
-              ${isExamAllowedByAdmin("fa2") ? `<td><input type="number" class="marks-input" value="${m.fa2_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa2_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.fa2_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa2_o',this.value)" /></td>` : ""}` : ""}
-              ${isExamAllowedByAdmin("fa3") ? `<td><input type="number" class="marks-input" value="${m.fa3_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa3_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.fa3_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa3_o',this.value)" /></td>` : ""}` : ""}
-              ${isExamAllowedByAdmin("fa4") ? `<td><input type="number" class="marks-input" value="${m.fa4_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa4_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.fa4_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','fa4_o',this.value)" /></td>` : ""}` : ""}
-            ` : ""}
-            ${fmt.showSaCols ? `
-              ${isExamAllowedByAdmin("sa1") ? `<td><input type="number" class="marks-input" value="${m.sa1_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','sa1_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.sa1_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','sa1_o',this.value)" /></td>` : ""}` : ""}
-              ${isExamAllowedByAdmin("sa2") ? `<td><input type="number" class="marks-input" value="${m.sa2_w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','sa2_w',this.value)" /></td>${fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${m.sa2_o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','sa2_o',this.value)" /></td>` : ""}` : ""}
-            ` : ""}
+            <td><strong>${sub}</strong>${sub === HINDI_SUBJECT ? ` <span class="badge b-green">UKG Only</span>` : ""}</td>
+            ${examCells}
             ${fmt.showOralCols ? `<td><strong id="pc-oral-${sub}">${sum.oralTotal}</strong></td>` : ""}
-            <td><strong id="pc-grand-${sub}">${sum.grand}</strong> / 200</td>
+            <td><strong id="pc-grand-${sub}">${sum.grand} / ${sum.maxSub}</strong></td>
             <td><span class="badge b-blue" id="pc-grade-${sub}">${sum.grade}</span></td>
-            ${fmt.showRemarksCol ? `<td><input type="text" style="min-width:120px;padding:4px 7px;font-size:12px;" value="${m.remark || ""}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','remark',this.value)" /></td>` : ""}
+            ${fmt.showRemarksCol ? `<td><input type="text" style="min-width:120px;padding:4px 7px;font-size:12px;" value="${sum.remark || ""}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','','remark',this.value)" /></td>` : ""}
           </tr>`;
       }).join("");
 
-      const overallPct = ((totalObtained / maxTotal) * 100).toFixed(1);
+      const overallPct = maxTotal > 0 ? ((totalObtained / maxTotal) * 100).toFixed(1) : "0.0";
       const overallGrade = computeGrade(Number(overallPct));
 
       return `
@@ -2949,9 +3060,15 @@
           <div class="card-hdr">
             <div>
               <h3>🎓 Live Editable &amp; Formatted Progress Card</h3>
-              <p style="font-size:12px;color:#64748b;">Type marks, remarks, student details, or format layout live — totals &amp; grades update instantaneously and save automatically.</p>
+              <p style="font-size:12px;color:#64748b;">
+                Type marks, remarks, student details, or format layout live — totals &amp; grades update instantaneously and save automatically.
+                <span class="badge ${hindiEnabled ? "b-green" : "b-amber"}" style="margin-left:6px;">
+                  ${hindiEnabled ? "UKG: Hindi Subject Included (6 Subjects)" : `${stu.className}: Hindi Excluded (5 Subjects)`}
+                </span>
+              </p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">➕ Manage Exam Types</button>` : ""}
               <button class="btn btn-accent btn-sm" onclick="autoSave();alert('Live Progress Card changes saved!');">💾 Save Now</button>
               <button class="btn btn-primary btn-sm" onclick="printStudentProgressCard('${stu.id}')">🖨 Print Formatted A4 PDF</button>
             </div>
@@ -2995,15 +3112,14 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="resetProgressFormatDefault()">↺ Reset Format</button>
             </div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showFaCols?"checked":""} onchange="onLiveFormatChange('showFaCols',this.checked,true)" /> Show FA-1..4</label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showSaCols?"checked":""} onchange="onLiveFormatChange('showSaCols',this.checked,true)" /> Show SA-1..2</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showFaCols?"checked":""} onchange="onLiveFormatChange('showFaCols',this.checked,true)" /> Show FA Exams</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showSaCols?"checked":""} onchange="onLiveFormatChange('showSaCols',this.checked,true)" /> Show SA Exams</label>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showOralCols?"checked":""} onchange="onLiveFormatChange('showOralCols',this.checked,true)" /> Show Oral Marks</label>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showRemarksCol?"checked":""} onchange="onLiveFormatChange('showRemarksCol',this.checked,true)" /> Show Remarks</label>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showSignatures?"checked":""} onchange="onLiveFormatChange('showSignatures',this.checked,true)" /> Show Signatures</label>
             </div>
           </div>` : ""}
 
-          <!-- LIVE FORMATTED PROGRESS CARD SHEET -->
           <div id="liveProgressCardBox" class="progress-preview-card font-${fmt.fontSizeMode || "normal"}" style="--pc-color:${fmt.accentColor || "#1e3a8a"};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid var(--pc-color);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:12px;">
@@ -3024,7 +3140,6 @@
               </div>
             </div>
 
-            <!-- LIVE EDITABLE STUDENT FIELDS -->
             <div class="form-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(255,255,255,0.88);border:1px solid rgba(30,58,138,0.18);padding:10px;border-radius:8px;margin-bottom:12px;">
               <div class="fg" style="margin-bottom:0;">
                 <label>Student Name</label>
@@ -3056,16 +3171,14 @@
                 <thead>
                   <tr>
                     <th rowspan="2">Subject</th>
-                    ${fmt.showFaCols ? `${isExamAllowedByAdmin("fa1")?`<th colspan="${fmt.showOralCols?2:1}">FA-1</th>`:""}${isExamAllowedByAdmin("fa2")?`<th colspan="${fmt.showOralCols?2:1}">FA-2</th>`:""}${isExamAllowedByAdmin("fa3")?`<th colspan="${fmt.showOralCols?2:1}">FA-3</th>`:""}${isExamAllowedByAdmin("fa4")?`<th colspan="${fmt.showOralCols?2:1}">FA-4</th>`:""}` : ""}
-                    ${fmt.showSaCols ? `${isExamAllowedByAdmin("sa1")?`<th colspan="${fmt.showOralCols?2:1}">SA-1</th>`:""}${isExamAllowedByAdmin("sa2")?`<th colspan="${fmt.showOralCols?2:1}">SA-2</th>`:""}` : ""}
+                    ${visibleExams.map(ex => `<th colspan="${fmt.showOralCols?2:1}">${ex.code} (${ex.wMax + (fmt.showOralCols ? ex.oMax : 0)})</th>`).join("")}
                     ${fmt.showOralCols ? `<th rowspan="2">Oral Tot</th>` : ""}
                     <th rowspan="2">Grand Total</th>
                     <th rowspan="2">Grade</th>
                     ${fmt.showRemarksCol ? `<th rowspan="2">Remark</th>` : ""}
                   </tr>
                   <tr>
-                    ${fmt.showFaCols ? `${isExamAllowedByAdmin("fa1")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}${isExamAllowedByAdmin("fa2")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}${isExamAllowedByAdmin("fa3")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}${isExamAllowedByAdmin("fa4")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}` : ""}
-                    ${fmt.showSaCols ? `${isExamAllowedByAdmin("sa1")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}${isExamAllowedByAdmin("sa2")?`<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`:""}` : ""}
+                    ${visibleExams.map(() => `<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`).join("")}
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -3104,28 +3217,36 @@
       const stu = state.students.find(s => s.id === studentId);
       if (!stu) return;
       stu.marks = ensureStudentMarks(stu);
+      const classSubjects = getSubjectsForClass(stu.className);
       const att = getStudentAttStats(stu);
       const sigs = state.school.signatures || {};
       const fmt = state.progressFormat;
+      const visibleExams = getExamTypesList().filter(ex => {
+        if (!isExamAllowedByAdmin(ex.id)) return false;
+        const isFa = ex.code.toUpperCase().startsWith("FA");
+        const isSa = ex.code.toUpperCase().startsWith("SA");
+        if (isFa && !fmt.showFaCols) return false;
+        if (isSa && !fmt.showSaCols) return false;
+        return true;
+      });
       let totalObtained = 0;
-      const maxTotal = SUBJECTS.length * 200;
+      let maxTotal = 0;
 
-      const bodyRows = SUBJECTS.map(sub => {
-        const m = stu.marks[sub];
-        const sum = computeSubjectSummary(m);
+      const bodyRows = classSubjects.map(sub => {
+        const sum = computeSubjectSummary(stu, sub, visibleExams, fmt);
         totalObtained += sum.grand;
+        maxTotal += sum.maxSub;
         return `<tr>
           <td><strong>${sub}</strong></td>
-          ${fmt.showFaCols ? `<td>${sum.fa1}</td><td>${sum.fa2}</td><td>${sum.fa3}</td><td>${sum.fa4}</td>` : ""}
-          ${fmt.showSaCols ? `<td>${sum.sa1}</td><td>${sum.sa2}</td>` : ""}
+          ${visibleExams.map(ex => `<td>${sum.examTotals[ex.id] || 0}</td>`).join("")}
           ${fmt.showOralCols ? `<td>${sum.oralTotal}</td>` : ""}
-          <td><strong>${sum.grand}</strong></td>
+          <td><strong>${sum.grand} / ${sum.maxSub}</strong></td>
           <td><strong>${sum.grade}</strong></td>
-          ${fmt.showRemarksCol ? `<td>${m.remark || "-"}</td>` : ""}
+          ${fmt.showRemarksCol ? `<td>${sum.remark || "-"}</td>` : ""}
         </tr>`;
       }).join("");
 
-      const pct = ((totalObtained / maxTotal) * 100).toFixed(1);
+      const pct = maxTotal > 0 ? ((totalObtained / maxTotal) * 100).toFixed(1) : "0.0";
       const grade = computeGrade(Number(pct));
       const photoTag = stu.photo
         ? `<img src="${stu.photo}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" />`
@@ -3176,8 +3297,7 @@
             <thead>
               <tr>
                 <th>Subject</th>
-                ${fmt.showFaCols ? `<th>FA-1</th><th>FA-2</th><th>FA-3</th><th>FA-4</th>` : ""}
-                ${fmt.showSaCols ? `<th>SA-1</th><th>SA-2</th>` : ""}
+                ${visibleExams.map(ex => `<th>${ex.code}</th>`).join("")}
                 ${fmt.showOralCols ? `<th>Oral Total</th>` : ""}
                 <th>Grand Total</th><th>Grade</th>
                 ${fmt.showRemarksCol ? `<th>Remark</th>` : ""}
@@ -3197,7 +3317,7 @@
       w.print();
     }
 
-    // SCHOOL FEES + VAN FEES + SALARY + RENT + OTHER EXPENSES
+    // FEES RECEIPT + ALL INCOMES + ALL EXPENSES + BILLS UPLOAD WITH PREVIEW
     function submitFeeEntry(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -3213,10 +3333,14 @@
       const receiptNo = "RCP-" + (1000 + state.feeTransactions.length + 1);
       const tx = {
         receiptNo, studentId, category, amount, mode, date, notes,
+        billName: pendingFeeBill.name || "",
+        billType: pendingFeeBill.type || "",
+        billData: pendingFeeBill.data || "",
         collectedBy: isTeacher ? `${session.name} (Teacher)` : `${session.name} (Admin)`,
         adminStatus: isTeacher ? "Pending Admin Confirmation" : "Confirmed",
         confirmedBy: isTeacher ? "" : "Admin"
       };
+      pendingFeeBill = { name: "", type: "", data: "" };
       state.feeTransactions.unshift(tx);
 
       state.students = state.students.map(s => {
@@ -3360,13 +3484,115 @@
               <tr><td>Balance Due (${tx.category || "School Fee"})</td><td><strong style="color:#dc2626;">${inr(due)}</strong></td></tr>
             </tbody>
           </table>
+          ${tx.billData ? `
+            <div style="margin-top:12px;border-top:1px solid #cbd5e1;padding-top:10px;">
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Uploaded Bill Preview (${tx.billName || "Bill"}):</div>
+              ${((tx.billType && tx.billType.includes("pdf")) || String(tx.billData).startsWith("data:application/pdf"))
+                ? `<iframe src="${tx.billData}" style="width:100%;height:240px;border:1px solid #cbd5e1;border-radius:8px;" title="Fee Bill PDF"></iframe>`
+                : `<img src="${tx.billData}" alt="Fee Bill" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid #cbd5e1;" />`
+              }
+            </div>` : ""}
         </div>
         <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          ${tx.billData ? `<a class="btn btn-outline btn-sm" href="${tx.billData}" download="${tx.billName || (tx.receiptNo + '_bill')}">⬇ Download Bill</a>` : ""}
           <button class="btn btn-primary btn-sm" onclick="printElementById('printableReceipt','Fee Receipt')">🖨 Print / Save PDF</button>
         </div>`;
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
+    // ALL INCOMES CREATE + EDIT + DELETE + BILL UPLOAD & PREVIEW
+    function submitIncomeEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const category = fd.get("category") || "Other Income";
+      const title = (fd.get("title") || "").trim();
+      const party = (fd.get("party") || "").trim();
+      const amount = Number(fd.get("amount") || 0);
+      const mode = fd.get("mode") || "Cash";
+      const date = fd.get("date") || "2026-12-12";
+      if (!title || amount <= 0) return;
+
+      state.incomeRecords.unshift({
+        id: "INC-" + Date.now().toString().slice(-5),
+        category, title, party, amount, mode, date,
+        billName: pendingIncomeBill.name || "",
+        billType: pendingIncomeBill.type || "",
+        billData: pendingIncomeBill.data || ""
+      });
+      pendingIncomeBill = { name: "", type: "", data: "" };
+      autoSave();
+      render();
+      alert(`${category} income entry saved with bill preview!`);
+    }
+
+    function openEditIncomeModal(incId) {
+      const inc = state.incomeRecords.find(x => x.id === incId);
+      if (!inc) return;
+      editIncomeBill = { name: inc.billName || "", type: inc.billType || "", data: inc.billData || "" };
+      document.getElementById("modalTitle").textContent = `Edit Income & Bill — ${inc.id}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedIncome(event, '${inc.id}')" class="form-grid">
+          <div class="fg">
+            <label>Income Category</label>
+            <select name="category">
+              <option value="Admission / Misc Income" ${inc.category==="Admission / Misc Income"?"selected":""}>Admission / Misc Income</option>
+              <option value="Grant / Donation" ${inc.category==="Grant / Donation"?"selected":""}>Grant / Donation</option>
+              <option value="Other Income" ${inc.category==="Other Income"?"selected":""}>Other Income</option>
+            </select>
+          </div>
+          <div class="fg"><label>Title / Particulars *</label><input name="title" value="${inc.title}" required /></div>
+          <div class="fg"><label>Source / Party Name</label><input name="party" value="${inc.party || ""}" /></div>
+          <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" value="${Number(inc.amount||0)}" required /></div>
+          <div class="fg"><label>Mode</label><input name="mode" value="${inc.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${inc.date || "2026-12-12"}" /></div>
+          <div class="fg full">
+            <label>Upload / Replace Bill (Image or PDF)</label>
+            <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'editIncome')" />
+            <div id="editIncomeBillPreviewWrap">${renderBillPreviewHtml(editIncomeBill, "editIncomeBillPreviewBox", "clearEditIncomeBill")}</div>
+          </div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save Income</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveEditedIncome(e, incId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.incomeRecords = state.incomeRecords.map(x => {
+        if (x.id !== incId) return x;
+        return Object.assign({}, x, {
+          category: fd.get("category") || x.category,
+          title: (fd.get("title") || x.title).trim(),
+          party: (fd.get("party") || "").trim(),
+          amount: Number(fd.get("amount") || 0),
+          mode: (fd.get("mode") || x.mode).trim(),
+          date: fd.get("date") || x.date,
+          billName: editIncomeBill.name || "",
+          billType: editIncomeBill.type || "",
+          billData: editIncomeBill.data || ""
+        });
+      });
+      editIncomeBill = { name: "", type: "", data: "" };
+      closeModal();
+      autoSave();
+      render();
+    }
+
+    function deleteIncome(incId) {
+      if (!canDeleteCurrentRole()) {
+        alert("Delete permission is restricted by Admin.");
+        return;
+      }
+      if (!confirm("Delete this income entry?")) return;
+      state.incomeRecords = state.incomeRecords.filter(x => x.id !== incId);
+      autoSave();
+      render();
+    }
+
+    // ALL EXPENSES CREATE + EDIT + DELETE + BILL UPLOAD & PREVIEW
     function submitExpenseEntry(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -3380,17 +3606,22 @@
 
       state.expenseRecords.unshift({
         id: "EXP-" + Date.now().toString().slice(-5),
-        category, title, party, amount, mode, date
+        category, title, party, amount, mode, date,
+        billName: pendingExpenseBill.name || "",
+        billType: pendingExpenseBill.type || "",
+        billData: pendingExpenseBill.data || ""
       });
+      pendingExpenseBill = { name: "", type: "", data: "" };
       autoSave();
       render();
-      alert(`${category} expense added!`);
+      alert(`${category} expense entry saved with bill preview!`);
     }
 
     function openEditExpenseModal(expId) {
       const exp = state.expenseRecords.find(x => x.id === expId);
       if (!exp) return;
-      document.getElementById("modalTitle").textContent = `Edit Expense — ${exp.id}`;
+      editExpenseBill = { name: exp.billName || "", type: exp.billType || "", data: exp.billData || "" };
+      document.getElementById("modalTitle").textContent = `Edit Expense & Bill — ${exp.id}`;
       document.getElementById("modalBody").innerHTML = `
         <form onsubmit="saveEditedExpense(event, '${exp.id}')" class="form-grid">
           <div class="fg">
@@ -3406,6 +3637,11 @@
           <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" value="${Number(exp.amount||0)}" required /></div>
           <div class="fg"><label>Mode</label><input name="mode" value="${exp.mode || "Cash"}" /></div>
           <div class="fg"><label>Date</label><input type="date" name="date" value="${exp.date || "2026-12-12"}" /></div>
+          <div class="fg full">
+            <label>Upload / Replace Bill (Image or PDF)</label>
+            <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'editExpense')" />
+            <div id="editExpenseBillPreviewWrap">${renderBillPreviewHtml(editExpenseBill, "editExpenseBillPreviewBox", "clearEditExpenseBill")}</div>
+          </div>
           <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
             <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
             <button type="submit" class="btn btn-primary">💾 Save Expense</button>
@@ -3425,9 +3661,13 @@
           party: (fd.get("party") || "").trim(),
           amount: Number(fd.get("amount") || 0),
           mode: (fd.get("mode") || x.mode).trim(),
-          date: fd.get("date") || x.date
+          date: fd.get("date") || x.date,
+          billName: editExpenseBill.name || "",
+          billType: editExpenseBill.type || "",
+          billData: editExpenseBill.data || ""
         });
       });
+      editExpenseBill = { name: "", type: "", data: "" };
       closeModal();
       autoSave();
       render();
@@ -3444,7 +3684,7 @@
       render();
     }
 
-    function viewFeesAndExpenses() {
+    function viewFeesIncomeExpensesAndBills() {
       const isAdmin = session && session.role === "admin";
       const isStudent = session && session.role === "student";
       const allowDel = canDeleteCurrentRole();
@@ -3476,9 +3716,9 @@
       }
 
       return `
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card">
-            <div class="card-hdr"><h3>School Fees &amp; Van Fees Entry</h3></div>
+            <div class="card-hdr"><h3>💳 School &amp; Van Fees Receipt</h3></div>
             <form onsubmit="submitFeeEntry(event)" class="form-grid">
               <div class="fg full">
                 <label>Select Student</label>
@@ -3486,7 +3726,7 @@
                   ${state.students.map(s => {
                     const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
                     const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
-                    return `<option value="${s.id}">${s.id} - ${s.name} (${s.className}) | School Due: ${inr(sDue)} | Van Due: ${inr(vDue)}</option>`;
+                    return `<option value="${s.id}">${s.id} - ${s.name} (${s.className}) | Due: ${inr(sDue + vDue)}</option>`;
                   }).join("")}
                 </select>
               </div>
@@ -3503,13 +3743,50 @@
                 <select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
               </div>
               <div class="fg"><label>Payment Date</label><input type="date" name="date" value="2026-12-12" /></div>
-              <div class="fg full"><label>Notes (Optional)</label><input name="notes" placeholder="Term / Route details" /></div>
-              <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Fee &amp; Generate Receipt</button></div>
+              <div class="fg full"><label>Notes (Optional)</label><input name="notes" placeholder="Term / Route / Van details" /></div>
+              <div class="fg full">
+                <div class="bill-upload-zone">
+                  <label>Upload School / Van Fee Bill (Image or PDF)</label>
+                  <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'fee')" />
+                  <div id="feeBillPreviewWrap">${renderBillPreviewHtml(pendingFeeBill, "feeBillPreviewBox", "clearPendingFeeBill")}</div>
+                </div>
+              </div>
+              <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Fee, Bill &amp; Generate Receipt</button></div>
             </form>
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h3>Salary, Rent &amp; Other Expenses Entry</h3></div>
+            <div class="card-hdr"><h3>📈 Create Income + Bill Preview</h3></div>
+            <form onsubmit="submitIncomeEntry(event)" class="form-grid">
+              <div class="fg">
+                <label>Income Category</label>
+                <select name="category">
+                  <option value="Admission / Misc Income">Admission / Misc Income</option>
+                  <option value="Grant / Donation">Grant / Donation</option>
+                  <option value="Other Income">Other Income</option>
+                </select>
+              </div>
+              <div class="fg"><label>Income Title *</label><input name="title" placeholder="e.g. Grant / Admission Kit" required /></div>
+              <div class="fg"><label>From / Party Name</label><input name="party" placeholder="Source / Donor / Party" /></div>
+              <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+              <div class="fg">
+                <label>Mode</label>
+                <select name="mode"><option>Cash</option><option>Bank Transfer</option><option>UPI</option></select>
+              </div>
+              <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
+              <div class="fg full">
+                <div class="bill-upload-zone">
+                  <label>Upload Income Bill / Voucher (Image or PDF)</label>
+                  <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'income')" />
+                  <div id="incomeBillPreviewWrap">${renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill")}</div>
+                </div>
+              </div>
+              <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">➕ Create Income Entry</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>📉 Create Expense + Bill Preview</h3></div>
             <form onsubmit="submitExpenseEntry(event)" class="form-grid">
               <div class="fg">
                 <label>Expense Category</label>
@@ -3519,7 +3796,7 @@
                   <option value="Other Expenses">Other Expenses</option>
                 </select>
               </div>
-              <div class="fg"><label>Title / Particulars *</label><input name="title" placeholder="e.g. Dec Salary / Building Rent / Stationery" required /></div>
+              <div class="fg"><label>Title / Particulars *</label><input name="title" placeholder="e.g. Dec Salary / Rent / Bill" required /></div>
               <div class="fg"><label>Staff / Vendor Name</label><input name="party" placeholder="Name" /></div>
               <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
               <div class="fg">
@@ -3527,13 +3804,20 @@
                 <select name="mode"><option>Cash</option><option>Bank Transfer</option><option>UPI</option></select>
               </div>
               <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
-              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Add Expense Entry</button></div>
+              <div class="fg full">
+                <div class="bill-upload-zone">
+                  <label>Upload Expense Bill / Receipt (Image or PDF)</label>
+                  <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'expense')" />
+                  <div id="expenseBillPreviewWrap">${renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill")}</div>
+                </div>
+              </div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">➕ Create Expense Entry</button></div>
             </form>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-hdr"><h3>School &amp; Van Fees Transactions — Edit, Delete &amp; Admin Confirm</h3></div>
+          <div class="card-hdr"><h3>School &amp; Van Fees Transactions — Receipt, Edit, Delete &amp; Admin Confirm</h3></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Receipt &amp; Date</th><th>Student</th><th>Category</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
@@ -3549,6 +3833,7 @@
                     <td><span class="badge ${ok?"b-green":"b-amber"}">${t.adminStatus}</span></td>
                     <td style="white-space:nowrap;">
                       <button class="btn btn-outline btn-sm" onclick="openReceiptModal('${t.receiptNo}')">Receipt</button>
+                      ${t.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.receiptNo}')">👁 Bill</button>` : ""}
                       <button class="btn btn-outline btn-sm" onclick="openEditFeeTxModal('${t.receiptNo}')">✏️ Edit</button>
                       ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteFeeTx('${t.receiptNo}')">🗑 Delete</button>` : ""}
                       ${(!ok && isAdmin) ? `<button class="btn btn-primary btn-sm" onclick="confirmFeeByAdmin('${t.receiptNo}')">Confirm</button>` : ""}
@@ -3560,26 +3845,49 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-hdr"><h3>Salary, Rent &amp; Other Expenses Ledger — Edit &amp; Delete (${state.expenseRecords.length})</h3></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Date</th><th>Category</th><th>Title &amp; Party</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead>
-              <tbody>
-                ${state.expenseRecords.map(x => `
-                  <tr>
-                    <td>${x.date}</td>
-                    <td><span class="badge b-red">${x.category}</span></td>
-                    <td><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;">${x.party || "-"}</span></td>
-                    <td><strong style="color:#dc2626;">${inr(x.amount)}</strong></td>
-                    <td>${x.mode || "-"}</td>
-                    <td style="white-space:nowrap;">
-                      <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${x.id}')">✏️ Edit</button>
-                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteExpense('${x.id}')">🗑 Delete</button>` : ""}
-                    </td>
-                  </tr>`).join("")}
-              </tbody>
-            </table>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr"><h3>All Other Income Entries &amp; Bills (${state.incomeRecords.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Category &amp; Title</th><th>Amount</th><th>Bill</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${state.incomeRecords.map(x => `
+                    <tr>
+                      <td>${x.date}<br><span style="font-size:11px;color:#64748b;">${x.mode || "-"}</span></td>
+                      <td><span class="badge b-green">${x.category}</span><br><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;">${x.party || "-"}</span></td>
+                      <td><strong style="color:#0d9488;">${inr(x.amount)}</strong></td>
+                      <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('income','${x.id}')">👁 Preview Bill</button>` : `<span style="font-size:11.5px;color:#94a3b8;">No Bill</span>`}</td>
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-outline btn-sm" onclick="openEditIncomeModal('${x.id}')">✏️ Edit</button>
+                        ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteIncome('${x.id}')">🗑 Delete</button>` : ""}
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h3>All Expense Entries &amp; Bills (${state.expenseRecords.length})</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Category &amp; Title</th><th>Amount</th><th>Bill</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${state.expenseRecords.map(x => `
+                    <tr>
+                      <td>${x.date}<br><span style="font-size:11px;color:#64748b;">${x.mode || "-"}</span></td>
+                      <td><span class="badge b-red">${x.category}</span><br><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;">${x.party || "-"}</span></td>
+                      <td><strong style="color:#dc2626;">${inr(x.amount)}</strong></td>
+                      <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('expense','${x.id}')">👁 Preview Bill</button>` : `<span style="font-size:11.5px;color:#94a3b8;">No Bill</span>`}</td>
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${x.id}')">✏️ Edit</button>
+                        ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteExpense('${x.id}')">🗑 Delete</button>` : ""}
+                      </td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>`;
     }
@@ -3637,7 +3945,7 @@
         </div>`;
     }
 
-    // HOMEWORK (PHOTO + TEXT MESSAGE + SMS)
+    // HOMEWORK
     function handleHomeworkPhotoUpload(input) {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -3763,98 +4071,184 @@
         </div>`;
     }
 
-    // ALL REPORTS (A4 LANDSCAPE PDF & EXCEL)
-    function isExamAllowedByAdmin(examKey) {
-      if (session && session.role === "admin") return true;
-      const ev = (state.adminControls && state.adminControls.examResultsVisibility) || {};
-      return ev[examKey] !== false;
+    // ALL INCOME & EXPENSE REPORTS WITH PDF EXPORT
+    function buildCombinedIncomeExpenseEntries() {
+      const entries = [];
+      state.feeTransactions.forEach(t => {
+        const stu = state.students.find(s => s.id === t.studentId) || {};
+        entries.push({
+          id: t.receiptNo,
+          type: "INCOME",
+          category: t.category || "School Fee",
+          title: `${t.category || "School Fee"} — ${stu.name || t.studentId} (${t.receiptNo})`,
+          party: stu.name || t.studentId,
+          amount: Number(t.amount || 0),
+          mode: t.mode || "Cash",
+          date: t.date || "-",
+          hasBill: false,
+          billRecordType: "",
+          billRecordId: ""
+        });
+      });
+      state.incomeRecords.forEach(x => {
+        entries.push({
+          id: x.id,
+          type: "INCOME",
+          category: x.category || "Other Income",
+          title: x.title,
+          party: x.party || "-",
+          amount: Number(x.amount || 0),
+          mode: x.mode || "Cash",
+          date: x.date || "-",
+          hasBill: !!x.billData,
+          billRecordType: "income",
+          billRecordId: x.id
+        });
+      });
+      state.expenseRecords.forEach(x => {
+        entries.push({
+          id: x.id,
+          type: "EXPENSE",
+          category: x.category || "Other Expenses",
+          title: x.title,
+          party: x.party || "-",
+          amount: Number(x.amount || 0),
+          mode: x.mode || "Cash",
+          date: x.date || "-",
+          hasBill: !!x.billData,
+          billRecordType: "expense",
+          billRecordId: x.id
+        });
+      });
+      return entries.sort((a,b) => String(b.date).localeCompare(String(a.date)));
     }
 
-    function viewAllReports() {
-      const isStudent = session && session.role === "student";
-      const list = getStudentsForCurrentRole();
-      if (!progressStudentId || !list.some(s => s.id === progressStudentId)) {
-        progressStudentId = list.length ? list[0].id : "";
+    function viewAllIncomeExpenseReports() {
+      if (session && session.role === "student") {
+        return `<div class="card"><p>All Income &amp; Expense Reports are restricted to Admin and Teacher logins.</p></div>`;
       }
-      const stu = list.find(s => s.id === progressStudentId) || list[0];
-      const exams = [
-        { key: "fa1", wField: "fa1_w", oField: "fa1_o", label: "FA-1", max: 22 },
-        { key: "fa2", wField: "fa2_w", oField: "fa2_o", label: "FA-2", max: 22 },
-        { key: "fa3", wField: "fa3_w", oField: "fa3_o", label: "FA-3", max: 24 },
-        { key: "fa4", wField: "fa4_w", oField: "fa4_o", label: "FA-4", max: 24 },
-        { key: "sa1", wField: "sa1_w", oField: "sa1_o", label: "SA-1", max: 44 },
-        { key: "sa2", wField: "sa2_w", oField: "sa2_o", label: "SA-2", max: 47 }
-      ].filter(ex => isExamAllowedByAdmin(ex.key));
+      const allEntries = buildCombinedIncomeExpenseEntries();
+      const filtered = allEntries.filter(item => {
+        if (reportTypeFilter !== "ALL" && item.type !== reportTypeFilter) return false;
+        if (reportCategoryFilter !== "ALL" && item.category !== reportCategoryFilter) return false;
+        return true;
+      });
 
-      let indivTableHtml = "";
-      if (stu) {
-        stu.marks = ensureStudentMarks(stu);
-        const subRows = SUBJECTS.map(sub => {
-          const m = stu.marks[sub];
-          let subSum = 0;
-          let subMax = 0;
-          const cells = exams.map(ex => {
-            const w = Number(m[ex.wField] || 0);
-            const o = Number(m[ex.oField] || 0);
-            const tot = w + o;
-            subSum += tot;
-            subMax += ex.max;
-            return `<td><strong>${tot}</strong> <span style="font-size:11px;color:#64748b;">(${w}+${o})</span></td>`;
-          }).join("");
-          const pct = subMax > 0 ? ((subSum / subMax) * 100).toFixed(1) : "0.0";
-          return `<tr>
-            <td><strong>${sub}</strong></td>
-            ${cells}
-            <td><strong>${subSum}</strong> / ${subMax}</td>
-            <td><span class="badge b-blue">${pct}% (${computeGrade(Number(pct))})</span></td>
-          </tr>`;
-        }).join("");
-
-        indivTableHtml = `
-          <div style="margin-top:16px;border:1px solid var(--border);border-radius:10px;padding:14px;background:#f8fafc;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                ${avatarHtml(stu.photo, stu.name, 46)}
-                <div>
-                  <strong style="font-size:15px;color:#1e3a8a;">${stu.name} (${stu.id})</strong>
-                  <div style="font-size:12px;color:#475569;">Class: ${stu.className} • Roll: ${stu.rollNo || stu.id} • Father: ${stu.fatherName || "-"}</div>
-                </div>
-              </div>
-              <div style="min-width:240px;">
-                <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:3px;">Select Individual Student</label>
-                <select onchange="progressStudentId=this.value;render();" ${isStudent ? "disabled" : ""}>
-                  ${list.map(s => `<option value="${s.id}" ${s.id===stu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
-                </select>
-              </div>
-            </div>
-            ${exams.length ? `
-            <div class="table-wrap" style="background:#fff;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Subject</th>
-                    ${exams.map(ex => `<th>${ex.label} Result</th>`).join("")}
-                    <th>Total Marks</th>
-                    <th>Result / Grade</th>
-                  </tr>
-                </thead>
-                <tbody>${subRows}</tbody>
-              </table>
-            </div>` : `<div style="padding:12px;background:#fef2f2;color:#991b1b;border-radius:8px;font-size:13px;">All exam results are currently hidden by Admin permission.</div>`}
-          </div>`;
-      }
+      const totalIncome = allEntries.filter(i => i.type === "INCOME").reduce((a,b)=>a+b.amount,0);
+      const totalExpense = allEntries.filter(i => i.type === "EXPENSE").reduce((a,b)=>a+b.amount,0);
+      const netBalance = totalIncome - totalExpense;
+      const categories = Array.from(new Set(allEntries.map(i => i.category)));
 
       return `
         <div class="card">
           <div class="card-hdr">
-            <h3>📑 Individual Student FA-1..4 &amp; SA-1..2 Results Report</h3>
+            <div>
+              <h3>📑 All Income &amp; Expense Reports (PDF / Print / Excel)</h3>
+              <p style="font-size:12px;color:#64748b;">Complete statement of School &amp; Van Fees, Other Incomes, Salary, Rent, Other Expenses &amp; Net Balance.</p>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Download Workbook (Excel)</button>
-              <button class="btn btn-primary btn-sm" onclick="printAllSummaryPDF()">📄 Print / Save A4 Landscape PDF</button>
+              <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Download Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF()">📄 Download / Print All Income &amp; Expense PDF</button>
             </div>
           </div>
-          ${indivTableHtml}
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Income</div><div class="kpi-val" style="color:#0d9488;">${inr(totalIncome)}</div><div class="kpi-note">Fees + Other Incomes</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Expense</div><div class="kpi-val" style="color:#dc2626;">${inr(totalExpense)}</div><div class="kpi-note">Salary + Rent + Other Expenses</div></div>
+            <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr(netBalance)}</div><div class="kpi-note">Income minus Expense</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Entries</div><div class="kpi-val">${filtered.length}</div><div class="kpi-note">Filtered Ledger Rows</div></div>
+          </div>
+
+          <div class="toolbar">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Report Type</label>
+              <select onchange="reportTypeFilter=this.value;reportCategoryFilter='ALL';render();">
+                <option value="ALL" ${reportTypeFilter==="ALL"?"selected":""}>All (Income &amp; Expense)</option>
+                <option value="INCOME" ${reportTypeFilter==="INCOME"?"selected":""}>Income Only</option>
+                <option value="EXPENSE" ${reportTypeFilter==="EXPENSE"?"selected":""}>Expense Only</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;">Category Filter</label>
+              <select onchange="reportCategoryFilter=this.value;render();">
+                <option value="ALL" ${reportCategoryFilter==="ALL"?"selected":""}>All Categories</option>
+                ${categories.map(c => `<option value="${c}" ${reportCategoryFilter===c?"selected":""}>${c}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Type</th><th>Category</th><th>Particulars &amp; Party</th><th>Mode</th><th>Amount</th><th>Bill</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(item => `
+                  <tr>
+                    <td>${item.date}</td>
+                    <td><span class="badge ${item.type==="INCOME"?"b-green":"b-red"}">${item.type}</span></td>
+                    <td><strong>${item.category}</strong></td>
+                    <td>${item.title}<br><span style="font-size:11.5px;color:#64748b;">${item.party}</span></td>
+                    <td>${item.mode}</td>
+                    <td><strong style="color:${item.type==="INCOME"?"#0d9488":"#dc2626"};">${inr(item.amount)}</strong></td>
+                    <td>${item.hasBill ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('${item.billRecordType}','${item.billRecordId}')">👁 Bill</button>` : "-"}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
         </div>`;
+    }
+
+    function printAllIncomeExpensePDF() {
+      const allEntries = buildCombinedIncomeExpenseEntries().filter(item => {
+        if (reportTypeFilter !== "ALL" && item.type !== reportTypeFilter) return false;
+        if (reportCategoryFilter !== "ALL" && item.category !== reportCategoryFilter) return false;
+        return true;
+      });
+      const totalIncome = allEntries.filter(i => i.type === "INCOME").reduce((a,b)=>a+b.amount,0);
+      const totalExpense = allEntries.filter(i => i.type === "EXPENSE").reduce((a,b)=>a+b.amount,0);
+      const netBalance = totalIncome - totalExpense;
+
+      const rowsHtml = allEntries.map(item => `
+        <tr>
+          <td>${item.date}</td>
+          <td><strong>${item.type}</strong></td>
+          <td>${item.category}</td>
+          <td>${item.title} (${item.party})</td>
+          <td>${item.mode}</td>
+          <td style="text-align:right;font-weight:bold;color:${item.type==="INCOME"?"#0d9488":"#dc2626"};">${inr(item.amount)}</td>
+        </tr>`).join("");
+
+      const w = window.open("", "_blank", "width=1120,height=780");
+      w.document.write(`
+        <html><head><title>All Income &amp; Expense Report — Sri Maruthi School</title>
+        <style>
+          @page{size:A4 landscape;margin:10mm;}
+          body{font-family:Arial,sans-serif;padding:16px;color:#0f172a;}
+          h2{color:#1e3a8a;margin-bottom:4px;}
+          .summary{display:flex;gap:16px;margin:12px 0;font-size:13px;}
+          .sbox{border:1px solid #cbd5e1;padding:8px 14px;border-radius:8px;background:#f8fafc;}
+          table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px;}
+          th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;}
+          th{background:#f1f5f9;}
+        </style></head><body>
+          <h2>${state.school.nameEn} — All Income &amp; Expense Report</h2>
+          <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+          <div class="summary">
+            <div class="sbox"><strong>Total Income:</strong> <span style="color:#0d9488;">${inr(totalIncome)}</span></div>
+            <div class="sbox"><strong>Total Expense:</strong> <span style="color:#dc2626;">${inr(totalExpense)}</span></div>
+            <div class="sbox"><strong>Net Balance:</strong> <span style="color:#1e3a8a;">${inr(netBalance)}</span></div>
+          </div>
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Particulars &amp; Party</th><th>Mode</th><th style="text-align:right;">Amount</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
     }
 
     function exportAllExcel() {
@@ -3873,7 +4267,8 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stuRows), "Students_Report");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.staffList), "Staff");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.feeTransactions), "Fees_Transactions");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenseRecords), "Expenses_Salary_Rent");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.incomeRecords.map(x => ({ id:x.id, category:x.category, title:x.title, party:x.party, amount:x.amount, mode:x.mode, date:x.date, billName:x.billName || "" }))), "All_Incomes");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenseRecords.map(x => ({ id:x.id, category:x.category, title:x.title, party:x.party, amount:x.amount, mode:x.mode, date:x.date, billName:x.billName || "" }))), "Expenses_Salary_Rent");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.homeworkList), "Homework");
       XLSX.writeFile(wb, "Sri_Maruthi_School_ERP_Report.xlsx");
     }
@@ -3883,33 +4278,6 @@
       if (!el) return;
       const w = window.open("", "_blank", "width=1120,height=780");
       w.document.write(`<html><head><title>${heading}</title><style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;padding:16px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;}</style></head><body>${el.innerHTML}</body></html>`);
-      w.document.close();
-      w.focus();
-      w.print();
-    }
-
-    function printAllSummaryPDF() {
-      const rowsHtml = state.students.map(s => {
-        const att = getStudentAttStats(s);
-        return `<tr>
-          <td>${s.id}</td><td>${s.name}</td><td>${s.className}</td>
-          <td>${att.present}/${att.total} (${att.pct}%)</td>
-          <td>${inr(s.paidFee)} / ${inr(s.totalFee)}</td>
-          <td>${inr(s.vanPaid)} / ${inr(s.vanFee)}</td>
-        </tr>`;
-      }).join("");
-      const w = window.open("", "_blank", "width=1120,height=780");
-      w.document.write(`
-        <html><head><title>Sri Maruthi English Medium Pre Primary School Report (A4 Landscape)</title>
-        <style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;padding:16px;}h2{color:#1e3a8a;margin-bottom:4px;}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;}th{background:#f1f5f9;}</style>
-        </head><body>
-          <h2>${state.school.nameEn}</h2>
-          <div>${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place} • Academic Year: ${state.school.academicYear}</div>
-          <table>
-            <thead><tr><th>ID</th><th>Student Name</th><th>Class</th><th>Attendance</th><th>School Fee (Paid/Total)</th><th>Van Fee (Paid/Total)</th></tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </body></html>`);
       w.document.close();
       w.focus();
       w.print();
@@ -3964,7 +4332,6 @@
           </form>
         </div>`;
     }
-
 
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");

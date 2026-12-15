@@ -419,7 +419,7 @@
     const TABS_META = [
       { id: "dashboard", label: "🏠 Home & Dashboard" },
       { id: "permissions", label: "🎛️ Admin Control & Show/Hide" },
-      { id: "classes", label: "🏫 Class Add / Delete" },
+      { id: "classes", label: "🏫 Class Add / Edit / Delete" },
       { id: "examtypes", label: "📝 Exam Type (Create / Edit / Delete)" },
       { id: "examresult", label: "📊 Student Exam Result" },
       { id: "progress", label: "🎓 Live Progress Card" },
@@ -438,12 +438,12 @@
       const obj = {};
       SUBJECTS.forEach(sub => {
         obj[sub] = {
-          fa1_w: 18, fa1_o: 4,
-          fa2_w: 18, fa2_o: 4,
-          fa3_w: 19, fa3_o: 5,
-          fa4_w: 19, fa4_o: 5,
-          sa1_w: 36, sa1_o: 8,
-          sa2_w: 38, sa2_o: 9,
+          fa1_w: 22, fa1_o: 0,
+          fa2_w: 22, fa2_o: 0,
+          fa3_w: 23, fa3_o: 0,
+          fa4_w: 23, fa4_o: 0,
+          sa1_w: 18, sa1_o: 4,
+          sa2_w: 19, sa2_o: 5,
           customExams: {},
           remark: "Good progress"
         };
@@ -452,12 +452,12 @@
     }
 
     const DEFAULT_EXAM_TYPES = [
-      { id: "fa1", code: "FA-1", name: "Formative Assessment-1", wField: "fa1_w", oField: "fa1_o", wMax: 20, oMax: 5, isBuiltIn: true },
-      { id: "fa2", code: "FA-2", name: "Formative Assessment-2", wField: "fa2_w", oField: "fa2_o", wMax: 20, oMax: 5, isBuiltIn: true },
-      { id: "fa3", code: "FA-3", name: "Formative Assessment-3", wField: "fa3_w", oField: "fa3_o", wMax: 20, oMax: 5, isBuiltIn: true },
-      { id: "fa4", code: "FA-4", name: "Formative Assessment-4", wField: "fa4_w", oField: "fa4_o", wMax: 20, oMax: 5, isBuiltIn: true },
-      { id: "sa1", code: "SA-1", name: "Summative Assessment-1", wField: "sa1_w", oField: "sa1_o", wMax: 40, oMax: 10, isBuiltIn: true },
-      { id: "sa2", code: "SA-2", name: "Summative Assessment-2", wField: "sa2_w", oField: "sa2_o", wMax: 40, oMax: 10, isBuiltIn: true }
+      { id: "fa1", code: "FA-1", name: "Formative Assessment-1", wField: "fa1_w", oField: "fa1_o", wMax: 25, oMax: 0, hasOral: false, isBuiltIn: true },
+      { id: "fa2", code: "FA-2", name: "Formative Assessment-2", wField: "fa2_w", oField: "fa2_o", wMax: 25, oMax: 0, hasOral: false, isBuiltIn: true },
+      { id: "fa3", code: "FA-3", name: "Formative Assessment-3", wField: "fa3_w", oField: "fa3_o", wMax: 25, oMax: 0, hasOral: false, isBuiltIn: true },
+      { id: "fa4", code: "FA-4", name: "Formative Assessment-4", wField: "fa4_w", oField: "fa4_o", wMax: 25, oMax: 0, hasOral: false, isBuiltIn: true },
+      { id: "sa1", code: "SA-1", name: "Summative Assessment-1", wField: "sa1_w", oField: "sa1_o", wMax: 20, oMax: 5, hasOral: true, isBuiltIn: true },
+      { id: "sa2", code: "SA-2", name: "Summative Assessment-2", wField: "sa2_w", oField: "sa2_o", wMax: 20, oMax: 5, hasOral: true, isBuiltIn: true }
     ];
 
     const DEFAULT_STATE = {
@@ -467,6 +467,9 @@
         nameKn: "",
         place: "7th Ward, Kudligi Road, Mariyammanahalli-583222, Hosapete Taluk, Vijayanagara District.",
         academicYear: "2026–2027",
+        latitude: 15.1615,
+        longitude: 76.3375,
+        allowedRadiusMeters: 250,
         logo: EMBEDDED_LOGO,
         homePhoto: EMBEDDED_HOME_PHOTO,
         signatures: {
@@ -559,28 +562,36 @@
       students: [
         {
           id: "202601", username: "202601", rollNo: "01", admissionNo: "ADM-2026-001", admissionDate: "2026-05-15",
-          name: "K DHANVI", fatherName: "Kumar Naik", className: "NURSERY",
+          name: "K DHANVI", fatherName: "Kumar Naik", gender: "Female", caste: "ST / Naik", aadharNo: "XXXX-XXXX-1101",
+          presentAddress: "7th Ward, Mariyammanahalli", permanentAddress: "7th Ward, Mariyammanahalli, Hosapete Tq",
+          className: "NURSERY",
           phone: "9845011101", totalFee: 10000, paidFee: 3000, vanFee: 2500, vanPaid: 1000,
           totalDays: 140, presentDays: 132, photo: "", password: "202601",
           marks: makeDefaultMarks()
         },
         {
           id: "202602", username: "202602", rollNo: "02", admissionNo: "ADM-2026-002", admissionDate: "2026-05-16",
-          name: "ADVIK NAIK M", fatherName: "Manjunatha Naik", className: "NURSERY",
+          name: "ADVIK NAIK M", fatherName: "Manjunatha Naik", gender: "Male", caste: "SC / Banjara", aadharNo: "XXXX-XXXX-1102",
+          presentAddress: "Kudligi Road, Mariyammanahalli", permanentAddress: "Kudligi Road, Mariyammanahalli, Hosapete Tq",
+          className: "NURSERY",
           phone: "9845011102", totalFee: 10000, paidFee: 5000, vanFee: 2500, vanPaid: 2500,
           totalDays: 140, presentDays: 136, photo: "", password: "202602",
           marks: makeDefaultMarks()
         },
         {
           id: "202615", username: "202615", rollNo: "15", admissionNo: "ADM-2026-015", admissionDate: "2026-05-18",
-          name: "VEDANT NAYAK", fatherName: "Ramesh Nayak", className: "LKG",
+          name: "VEDANT NAYAK", fatherName: "Ramesh Nayak", gender: "Male", caste: "ST / Valmiki", aadharNo: "XXXX-XXXX-1115",
+          presentAddress: "Station Road, Mariyammanahalli", permanentAddress: "Station Road, Mariyammanahalli, Vijayanagara Dist",
+          className: "LKG",
           phone: "9845011115", totalFee: 11000, paidFee: 5000, vanFee: 3000, vanPaid: 1500,
           totalDays: 140, presentDays: 129, photo: "", password: "202615",
           marks: makeDefaultMarks()
         },
         {
           id: "202655", username: "202655", rollNo: "55", admissionNo: "ADM-2026-055", admissionDate: "2026-05-20",
-          name: "V SIRI", fatherName: "Venkatesh Gowda", className: "UKG",
+          name: "V SIRI", fatherName: "Venkatesh Gowda", gender: "Female", caste: "OBC / Vokkaliga", aadharNo: "XXXX-XXXX-1155",
+          presentAddress: "Main Bazaar, Mariyammanahalli", permanentAddress: "Main Bazaar, Mariyammanahalli, Hosapete Tq",
+          className: "UKG",
           phone: "9845011155", totalFee: 12000, paidFee: 4000, vanFee: 3000, vanPaid: 0,
           totalDays: 140, presentDays: 138, photo: "", password: "202655",
           marks: makeDefaultMarks()
@@ -623,6 +634,7 @@
         }
       ],
       attendanceByDate: {},
+      teacherAttendanceLogs: [],
       homeworkList: [
         {
           id: "HW-1", className: "NURSERY", subject: "English",
@@ -643,6 +655,9 @@
     let currentTab = "dashboard";
     let attDate = "2026-12-12";
     let filterClass = "ALL";
+    let studentSearchQuery = "";
+    let feeStudentFilter = "ALL";
+    let individualFeeStudentId = "";
     let progressStudentId = "";
     let admissionPhotoData = "";
     let editPhotoData = "";
@@ -701,25 +716,36 @@
       });
     }
 
+    function isExamOralEnabled(ex) {
+      if (!ex) return false;
+      if (ex.hasOral === false || Number(ex.oMax || 0) <= 0) return false;
+      return true;
+    }
+
     function getStudentExamMarks(stu, subject, ex) {
       const m = (stu.marks && stu.marks[subject]) || {};
+      const oralOk = isExamOralEnabled(ex);
       if (ex.wField || ex.oField) {
         return {
           w: Number(ex.wField ? (m[ex.wField] || 0) : 0),
-          o: Number(ex.oField ? (m[ex.oField] || 0) : 0)
+          o: oralOk ? Number(ex.oField ? (m[ex.oField] || 0) : 0) : 0
         };
       }
       const cMap = m.customExams || {};
       const cVal = cMap[ex.id] || {};
       return {
         w: Number(cVal.w || 0),
-        o: Number(cVal.o || 0)
+        o: oralOk ? Number(cVal.o || 0) : 0
       };
     }
 
     function setStudentExamMarks(stu, subject, ex, part, val) {
       stu.marks = ensureStudentMarks(stu);
       const numVal = Number(val || 0);
+      if (part === "o" && !isExamOralEnabled(ex)) {
+        if (ex.oField) stu.marks[subject][ex.oField] = 0;
+        return;
+      }
       if (part === "w" && ex.wField) {
         stu.marks[subject][ex.wField] = numVal;
         return;
@@ -932,10 +958,19 @@
       m.students = m.students.map(s => Object.assign({}, s, {
         username: String((s.username !== undefined && s.username !== null && String(s.username).trim() !== "") ? s.username : s.id).trim(),
         password: String((s.password !== undefined && s.password !== null && String(s.password).trim() !== "") ? s.password : s.id).trim(),
+        gender: s.gender || "Female",
+        caste: s.caste || "",
+        aadharNo: s.aadharNo || "",
+        presentAddress: s.presentAddress || "",
+        permanentAddress: s.permanentAddress || "",
         vanFee: Number(s.vanFee || 0),
         vanPaid: Number(s.vanPaid || 0),
         marks: ensureStudentMarks(s)
       }));
+      if (!Array.isArray(m.teacherAttendanceLogs)) m.teacherAttendanceLogs = [];
+      if (typeof m.school.latitude !== "number") m.school.latitude = 15.1615;
+      if (typeof m.school.longitude !== "number") m.school.longitude = 76.3375;
+      if (typeof m.school.allowedRadiusMeters !== "number") m.school.allowedRadiusMeters = 250;
       if (!Array.isArray(m.classes) || !m.classes.length) m.classes = ["NURSERY", "LKG", "UKG"];
       m.classes = m.classes.map(c => String(c || "").toUpperCase().trim()).filter(Boolean);
       if (!m.classes.length) m.classes = ["NURSERY", "LKG", "UKG"];
@@ -1331,6 +1366,53 @@
       alert(`${clsName} class added!`);
     }
 
+    function openEditSchoolClassModal(clsName) {
+      if (!session || session.role !== "admin") return;
+      const target = String(clsName || "").toUpperCase().trim();
+      document.getElementById("modalTitle").textContent = `Update Class — ${target}`;
+      document.getElementById("modalBody").innerHTML = `
+        <form onsubmit="saveEditedSchoolClass(event, '${target}')" class="form-grid">
+          <div class="fg full">
+            <label>New Class Name *</label>
+            <input name="newClassName" value="${target}" required />
+          </div>
+          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Update Class</button>
+          </div>
+        </form>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function saveEditedSchoolClass(e, oldClsName) {
+      e.preventDefault();
+      if (!session || session.role !== "admin") return;
+      const fd = new FormData(e.target);
+      const newCls = String(fd.get("newClassName") || "").toUpperCase().trim();
+      if (!newCls) return;
+      const current = getClassOptions();
+      if (newCls !== oldClsName && current.includes(newCls)) {
+        alert(`${newCls} already exists!`);
+        return;
+      }
+      state.classes = current.map(c => c === oldClsName ? newCls : c);
+      state.students = (state.students || []).map(s =>
+        String(s.className || "").toUpperCase().trim() === oldClsName
+          ? Object.assign({}, s, { className: newCls })
+          : s
+      );
+      state.staffList = (state.staffList || []).map(st =>
+        String(st.assignedClass || "").toUpperCase().trim() === oldClsName
+          ? Object.assign({}, st, { assignedClass: newCls })
+          : st
+      );
+      if (filterClass === oldClsName) filterClass = newCls;
+      closeModal();
+      autoSave();
+      render();
+      alert(`Class updated to ${newCls}!`);
+    }
+
     function deleteSchoolClass(clsName) {
       if (!session || session.role !== "admin") {
         alert("Only Admin can delete classes.");
@@ -1357,7 +1439,7 @@
 
     function viewClassManager() {
       if (!session || session.role !== "admin") {
-        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Only Admin can Add or Delete Classes.</p></div>`;
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Only Admin can Add, Update, or Delete Classes.</p></div>`;
       }
       const classes = getClassOptions();
       return `
@@ -1376,7 +1458,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h3>Manage Classes (${classes.length})</h3></div>
+            <div class="card-hdr"><h3>Manage Classes — Add / Update / Delete (${classes.length})</h3></div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1384,7 +1466,7 @@
                     <th>Class Name</th>
                     <th>Students Count</th>
                     <th>Assigned Teachers</th>
-                    <th>Action</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1402,7 +1484,8 @@
                       <td><span class="badge b-blue">${cls}</span></td>
                       <td><strong>${stuCount}</strong></td>
                       <td>${teachers.length ? teachers.join(", ") : "-"}</td>
-                      <td>
+                      <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="openEditSchoolClassModal('${cls}')">✏️ Update</button>
                         <button type="button" class="btn btn-danger btn-sm" onclick="deleteSchoolClass('${cls}')">🗑 Delete</button>
                       </td>
                     </tr>`;
@@ -2049,12 +2132,18 @@
       const existing = state.students.find(s => s.id === id);
       const rec = {
         id,
+        username: id,
         password: (fd.get("password") || (existing && existing.password) || id).trim(),
         rollNo: (fd.get("rollNo") || id).trim(),
         admissionNo: (fd.get("admissionNo") || ("ADM-" + Date.now().toString().slice(-4))).trim(),
         admissionDate: fd.get("admissionDate") || "2026-12-12",
         name: (fd.get("name") || "").trim(),
         fatherName: (fd.get("fatherName") || "").trim(),
+        gender: fd.get("gender") || "Female",
+        caste: (fd.get("caste") || "").trim(),
+        aadharNo: (fd.get("aadharNo") || "").trim(),
+        presentAddress: (fd.get("presentAddress") || "").trim(),
+        permanentAddress: (fd.get("permanentAddress") || "").trim(),
         className: fd.get("className") || "NURSERY",
         phone: (fd.get("phone") || "").trim(),
         totalFee: Number(fd.get("totalFee") || 10000),
@@ -2090,8 +2179,19 @@
           </div>
           <div class="fg"><label>Roll No</label><input name="rollNo" value="${stu.rollNo || ""}" /></div>
           <div class="fg"><label>Admission No</label><input name="admissionNo" value="${stu.admissionNo || ""}" /></div>
+          <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="${stu.admissionDate || "2026-12-12"}" /></div>
           <div class="fg"><label>Student Name *</label><input name="name" value="${stu.name}" required /></div>
           <div class="fg"><label>Father / Guardian Name</label><input name="fatherName" value="${stu.fatherName || ""}" /></div>
+          <div class="fg">
+            <label>Gender</label>
+            <select name="gender">
+              <option value="Male" ${stu.gender==="Male"?"selected":""}>Male</option>
+              <option value="Female" ${stu.gender==="Female"?"selected":""}>Female</option>
+              <option value="Other" ${stu.gender==="Other"?"selected":""}>Other</option>
+            </select>
+          </div>
+          <div class="fg"><label>Caste / Category</label><input name="caste" value="${stu.caste || ""}" placeholder="e.g. SC / ST / OBC / GM" /></div>
+          <div class="fg"><label>Aadhar Card No.</label><input name="aadharNo" value="${stu.aadharNo || ""}" placeholder="XXXX-XXXX-XXXX" /></div>
           <div class="fg">
             <label>Class</label>
             <select name="className">
@@ -2099,6 +2199,8 @@
             </select>
           </div>
           <div class="fg"><label>Parent Mobile</label><input name="phone" value="${stu.phone || ""}" /></div>
+          <div class="fg full"><label>Present Address</label><input name="presentAddress" value="${stu.presentAddress || ""}" /></div>
+          <div class="fg full"><label>Permanent Address</label><input name="permanentAddress" value="${stu.permanentAddress || ""}" /></div>
           <div class="fg"><label>Student Login Password</label><input name="password" value="${stu.password || stu.id}" /></div>
           <div class="fg"><label>Total School Fee (₹)</label><input type="number" name="totalFee" value="${Number(stu.totalFee||0)}" /></div>
           <div class="fg"><label>Paid School Fee (₹)</label><input type="number" name="paidFee" value="${Number(stu.paidFee||0)}" /></div>
@@ -2132,8 +2234,14 @@
         return Object.assign({}, s, {
           rollNo: (fd.get("rollNo") || s.rollNo).trim(),
           admissionNo: (fd.get("admissionNo") || s.admissionNo).trim(),
+          admissionDate: fd.get("admissionDate") || s.admissionDate,
           name: (fd.get("name") || s.name).trim(),
           fatherName: (fd.get("fatherName") || "").trim(),
+          gender: fd.get("gender") || s.gender || "Female",
+          caste: (fd.get("caste") || "").trim(),
+          aadharNo: (fd.get("aadharNo") || "").trim(),
+          presentAddress: (fd.get("presentAddress") || "").trim(),
+          permanentAddress: (fd.get("permanentAddress") || "").trim(),
           className: fd.get("className") || s.className,
           phone: (fd.get("phone") || "").trim(),
           password: (fd.get("password") || s.password || s.id).trim(),
@@ -2172,6 +2280,239 @@
       render();
     }
 
+    function getFilteredAdmissionStudents() {
+      const q = String(studentSearchQuery || "").toLowerCase().trim();
+      const clsFilter = String(filterClass || "ALL").toUpperCase().trim();
+      return (state.students || []).filter(s => {
+        if (clsFilter !== "ALL" && String(s.className || "").toUpperCase().trim() !== clsFilter) return false;
+        if (!q) return true;
+        const hay = [
+          s.id, s.rollNo, s.admissionNo, s.name, s.fatherName,
+          s.gender, s.caste, s.aadharNo, s.presentAddress, s.permanentAddress,
+          s.className, s.phone
+        ].map(v => String(v || "").toLowerCase()).join(" ");
+        return hay.includes(q);
+      });
+    }
+
+    function exportAdmissionRegisterExcel() {
+      if (typeof XLSX === "undefined") return;
+      const list = getFilteredAdmissionStudents();
+      const rows = list.map((s, idx) => ({
+        SlNo: idx + 1,
+        AdmissionNo: s.admissionNo || "-",
+        AdmissionDate: s.admissionDate || "-",
+        StudentID: s.id,
+        RollNo: s.rollNo || "-",
+        StudentName: s.name,
+        Gender: s.gender || "-",
+        Caste: s.caste || "-",
+        AadharCardNo: s.aadharNo || "-",
+        FatherName: s.fatherName || "-",
+        Class: s.className,
+        Mobile: s.phone || "-",
+        PresentAddress: s.presentAddress || "-",
+        PermanentAddress: s.permanentAddress || "-",
+        TotalSchoolFee: Number(s.totalFee || 0),
+        PaidSchoolFee: Number(s.paidFee || 0),
+        TotalVanFee: Number(s.vanFee || 0),
+        PaidVanFee: Number(s.vanPaid || 0)
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Admission_Register");
+      XLSX.writeFile(wb, "Sri_Maruthi_Admission_Register.xlsx");
+    }
+
+    function printAdmissionRegisterPDF() {
+      const list = getFilteredAdmissionStudents();
+      const rowsHtml = list.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${s.admissionNo || "-"}</strong><br><small>${s.admissionDate || "-"}</small></td>
+          <td>${s.id} / ${s.rollNo || "-"}</td>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.gender || "-"}</td>
+          <td>${s.caste || "-"}</td>
+          <td>${s.aadharNo || "-"}</td>
+          <td>${s.fatherName || "-"}<br><small>${s.phone || "-"}</small></td>
+          <td>${s.className}</td>
+          <td>${s.presentAddress || "-"}</td>
+          <td>${s.permanentAddress || "-"}</td>
+        </tr>`).join("");
+
+      const w = window.open("", "_blank", "width=1200,height=800");
+      w.document.write(`
+        <html><head><title>Admission Register — ${state.school.nameEn}</title>
+        <style>
+          @page{size:A4 landscape;margin:8mm;}
+          body{font-family:Arial,sans-serif;padding:12px;color:#0f172a;}
+          h2{color:#1e3a8a;margin:0 0 4px;}
+          table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;}
+          th,td{border:1px solid #94a3b8;padding:5px 6px;text-align:left;vertical-align:top;}
+          th{background:#f1f5f9;color:#1e3a8a;}
+        </style></head><body>
+          <h2>${state.school.nameEn} — Student Admission Register</h2>
+          <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: ${state.school.academicYear} • Total Records: ${list.length}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Sl</th><th>Adm No &amp; Date</th><th>ID / Roll</th><th>Student Name</th>
+                <th>Gender</th><th>Caste</th><th>Aadhar Card No.</th><th>Father &amp; Phone</th>
+                <th>Class</th><th>Present Address</th><th>Permanent Address</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
+    function parseNumOrDefault(val, fallback) {
+      if (val === undefined || val === null || String(val).trim() === "") return fallback;
+      const cleaned = Number(String(val).replace(/[₹,\s]/g, ""));
+      return Number.isNaN(cleaned) ? fallback : cleaned;
+    }
+
+    function applyExcelFeesBulkUpdate(rows, opts={}) {
+      if (!Array.isArray(rows) || !rows.length) return { updatedCount: 0, txAdded: 0 };
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const actor = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
+      const isConfirmed = !(session && session.role === "teacher");
+      let updatedCount = 0;
+      let txAdded = 0;
+
+      // Optional global batch fees if Excel has batch columns or form override
+      const globalTotalFee = opts.overrideTotalFee != null ? Number(opts.overrideTotalFee) : null;
+      const globalPaidFee = opts.overridePaidFee != null ? Number(opts.overridePaidFee) : null;
+      const globalVanFee = opts.overrideVanFee != null ? Number(opts.overrideVanFee) : null;
+      const globalVanPaid = opts.overrideVanPaid != null ? Number(opts.overrideVanPaid) : null;
+
+      const matchedIds = new Set();
+
+      rows.forEach((r, idx) => {
+        const rawId = String(r.ID || r.id || r.StudentID || r.student_id || r.RegNo || r.RollNo || "").trim();
+        const rawName = String(r.Name || r.name || r.StudentName || r.student_name || "").trim();
+        if (!rawId && !rawName && globalTotalFee == null && globalPaidFee == null) return;
+
+        let target = state.students.find(s =>
+          (rawId && (String(s.id).trim().toLowerCase() === rawId.toLowerCase() || String(s.rollNo || "").trim().toLowerCase() === rawId.toLowerCase() || String(s.admissionNo || "").trim().toLowerCase() === rawId.toLowerCase())) ||
+          (rawName && String(s.name).trim().toLowerCase() === rawName.toLowerCase())
+        );
+
+        const newTotalFee = globalTotalFee != null
+          ? globalTotalFee
+          : parseNumOrDefault(r.TotalFee ?? r.totalFee ?? r.TotalSchoolFee ?? r.SchoolFee, target ? Number(target.totalFee || 10000) : 10000);
+        const newPaidFee = globalPaidFee != null
+          ? globalPaidFee
+          : parseNumOrDefault(r.PaidFee ?? r.paidFee ?? r.PaidSchoolFee, target ? Number(target.paidFee || 0) : 0);
+        const newVanFee = globalVanFee != null
+          ? globalVanFee
+          : parseNumOrDefault(r.VanFee ?? r.vanFee ?? r.TotalVanFee, target ? Number(target.vanFee || 0) : 0);
+        const newVanPaid = globalVanPaid != null
+          ? globalVanPaid
+          : parseNumOrDefault(r.VanPaid ?? r.vanPaid ?? r.PaidVanFee, target ? Number(target.vanPaid || 0) : 0);
+
+        if (target) {
+          const prevPaid = Number(target.paidFee || 0);
+          const prevVanPaid = Number(target.vanPaid || 0);
+          target = Object.assign({}, target, {
+            name: rawName || target.name,
+            className: String(r.Class || r.className || target.className || "NURSERY").toUpperCase().trim(),
+            phone: String(r.Phone || r.phone || r.Mobile || target.phone || "").trim(),
+            totalFee: newTotalFee,
+            paidFee: newPaidFee,
+            vanFee: newVanFee,
+            vanPaid: newVanPaid
+          });
+          state.students = state.students.map(s => s.id === target.id ? target : s);
+          matchedIds.add(target.id);
+          updatedCount += 1;
+
+          const schoolDelta = newPaidFee - prevPaid;
+          if (schoolDelta > 0) {
+            state.feeTransactions.unshift({
+              receiptNo: "RCP-XLS-" + Date.now().toString().slice(-4) + "-" + (idx + 1),
+              studentId: target.id,
+              category: "School Fee",
+              amount: schoolDelta,
+              mode: String(r.Mode || r.PaymentMode || "Excel Bulk Update").trim(),
+              date: String(r.Date || r.PaymentDate || todayStr).trim(),
+              collectedBy: actor,
+              adminStatus: isConfirmed ? "Confirmed" : "Pending Admin Confirmation",
+              confirmedBy: isConfirmed ? "Admin" : "",
+              notes: "Updated via Students Fees Excel Upload"
+            });
+            txAdded += 1;
+          }
+          const vanDelta = newVanPaid - prevVanPaid;
+          if (vanDelta > 0) {
+            state.feeTransactions.unshift({
+              receiptNo: "RCP-VAN-" + Date.now().toString().slice(-4) + "-" + (idx + 1),
+              studentId: target.id,
+              category: "Van Fee",
+              amount: vanDelta,
+              mode: String(r.Mode || r.PaymentMode || "Excel Bulk Update").trim(),
+              date: String(r.Date || r.PaymentDate || todayStr).trim(),
+              collectedBy: actor,
+              adminStatus: isConfirmed ? "Confirmed" : "Pending Admin Confirmation",
+              confirmedBy: isConfirmed ? "Admin" : "",
+              notes: "Van Fee updated via Students Fees Excel Upload"
+            });
+            txAdded += 1;
+          }
+        } else if (rawName || rawId) {
+          const id = rawId || String(202610 + state.students.length + idx + 1);
+          const created = {
+            id,
+            username: id,
+            password: String(r.Password || id).trim(),
+            rollNo: String(r.RollNo || r.rollNo || id).trim(),
+            admissionNo: String(r.AdmissionNo || r.admissionNo || ("ADM-XLS-" + (100 + state.students.length + idx))).trim(),
+            admissionDate: String(r.AdmissionDate || todayStr).trim(),
+            name: rawName || ("Student " + id),
+            fatherName: String(r.FatherName || r.fatherName || r.Father || "-").trim(),
+            gender: String(r.Gender || r.gender || "Female").trim(),
+            caste: String(r.Caste || r.caste || "").trim(),
+            aadharNo: String(r.AadharCardNo || r.AadharNo || r.aadharNo || "").trim(),
+            presentAddress: String(r.PresentAddress || r.presentAddress || "").trim(),
+            permanentAddress: String(r.PermanentAddress || r.permanentAddress || "").trim(),
+            className: String(r.Class || r.className || "NURSERY").toUpperCase().trim(),
+            phone: String(r.Phone || r.phone || r.Mobile || "-").trim(),
+            totalFee: newTotalFee,
+            paidFee: newPaidFee,
+            vanFee: newVanFee,
+            vanPaid: newVanPaid,
+            totalDays: Number(r.TotalDays || 140),
+            presentDays: Number(r.PresentDays || 130),
+            photo: "",
+            marks: makeDefaultMarks()
+          };
+          state.students.push(created);
+          matchedIds.add(created.id);
+          updatedCount += 1;
+        }
+      });
+
+      // If applyToAllRemaining is checked and global fees were given, apply to all remaining students too
+      if (opts.applyToAllStudents && (globalTotalFee != null || globalPaidFee != null || globalVanFee != null || globalVanPaid != null)) {
+        state.students = state.students.map(s => {
+          if (matchedIds.has(s.id)) return s;
+          updatedCount += 1;
+          return Object.assign({}, s, {
+            totalFee: globalTotalFee != null ? globalTotalFee : s.totalFee,
+            paidFee: globalPaidFee != null ? globalPaidFee : s.paidFee,
+            vanFee: globalVanFee != null ? globalVanFee : s.vanFee,
+            vanPaid: globalVanPaid != null ? globalVanPaid : s.vanPaid
+          });
+        });
+      }
+
+      return { updatedCount, txAdded };
+    }
+
     function handleExcelStudentsUpload(input) {
       const file = input.files && input.files[0];
       if (!file || typeof XLSX === "undefined") return;
@@ -2181,44 +2522,96 @@
         const wb = XLSX.read(data, { type: "array" });
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet);
-        let added = 0;
-        rows.forEach((r, idx) => {
-          const name = String(r.Name || r.name || r.StudentName || r.student_name || "").trim();
-          if (!name) return;
-          const id = String(r.ID || r.id || r.StudentID || r.RollNo || (202610 + state.students.length + idx + 1)).trim();
-          const newStu = {
-            id,
-            password: String(r.Password || id).trim(),
-            rollNo: String(r.RollNo || r.rollNo || id).trim(),
-            admissionNo: String(r.AdmissionNo || r.admissionNo || ("ADM-XLS-" + (100 + state.students.length + idx))).trim(),
-            admissionDate: String(r.AdmissionDate || "2026-12-12").trim(),
-            name,
-            fatherName: String(r.FatherName || r.fatherName || r.Father || "-").trim(),
-            className: String(r.Class || r.className || "NURSERY").toUpperCase().trim(),
-            phone: String(r.Phone || r.phone || r.Mobile || "-").trim(),
-            totalFee: Number(r.TotalFee || r.totalFee || 10000),
-            paidFee: Number(r.PaidFee || r.paidFee || 0),
-            vanFee: Number(r.VanFee || r.vanFee || 0),
-            vanPaid: Number(r.VanPaid || r.vanPaid || 0),
-            totalDays: Number(r.TotalDays || 140),
-            presentDays: Number(r.PresentDays || 130),
-            photo: "",
-            marks: makeDefaultMarks()
-          };
-          state.students = state.students.filter(s => s.id !== id).concat([newStu]);
-          added += 1;
-        });
+        const res = applyExcelFeesBulkUpdate(rows, { applyToAllStudents: false });
         autoSave();
+        pushToCloudNow().catch(() => {});
         render();
-        alert(`${added} students Excel file inda add aagide!`);
+        alert(`Excel upload aayitu! ${res.updatedCount} students mattu avara fees immediate agi update aagide (${res.txAdded} fee receipts added).`);
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    let pendingFeesExcelRows = [];
+    let pendingFeesExcelFileName = "";
+
+    function handleStudentsFeesExcelUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      pendingFeesExcelFileName = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        pendingFeesExcelRows = rows;
+
+        // Immediately update all matching students' fees right on upload
+        const res = applyExcelFeesBulkUpdate(rows, { applyToAllStudents: false });
+        autoSave();
+        pushToCloudNow().catch(() => {});
+        render();
+        alert(`"${file.name}" upload aada takshana ${res.updatedCount} students fees update aagide!`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function applyBulkFeesToAllStudentsNow() {
+      const tFeeEl = document.getElementById("bulkAllTotalFee");
+      const pFeeEl = document.getElementById("bulkAllPaidFee");
+      const vFeeEl = document.getElementById("bulkAllVanFee");
+      const vPaidEl = document.getElementById("bulkAllVanPaid");
+      const tVal = tFeeEl && tFeeEl.value !== "" ? Number(tFeeEl.value) : null;
+      const pVal = pFeeEl && pFeeEl.value !== "" ? Number(pFeeEl.value) : null;
+      const vVal = vFeeEl && vFeeEl.value !== "" ? Number(vFeeEl.value) : null;
+      const vpVal = vPaidEl && vPaidEl.value !== "" ? Number(vPaidEl.value) : null;
+
+      if (!pendingFeesExcelRows.length && tVal == null && pVal == null && vVal == null && vpVal == null) {
+        alert("Please upload a Students Fees Excel file or enter fee amounts to apply to all students.");
+        return;
+      }
+      const res = applyExcelFeesBulkUpdate(pendingFeesExcelRows, {
+        applyToAllStudents: true,
+        overrideTotalFee: tVal,
+        overridePaidFee: pVal,
+        overrideVanFee: vVal,
+        overrideVanPaid: vpVal
+      });
+      autoSave();
+      pushToCloudNow().catch(() => {});
+      render();
+      alert(`Ella ${res.updatedCount} students fees update aagide!`);
+    }
+
+    function downloadFeesUploadTemplateExcel() {
+      if (typeof XLSX === "undefined") return;
+      const sample = state.students.map(s => ({
+        ID: s.id,
+        Name: s.name,
+        Class: s.className,
+        TotalFee: Number(s.totalFee || 10000),
+        PaidFee: Number(s.paidFee || 0),
+        VanFee: Number(s.vanFee || 0),
+        VanPaid: Number(s.vanPaid || 0),
+        Mode: "Cash",
+        Date: new Date().toISOString().slice(0, 10)
+      }));
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Students_Fees");
+      XLSX.writeFile(wb, "Sri_Maruthi_Students_Fees_Upload_Template.xlsx");
     }
 
     function downloadSampleExcelTemplate() {
       if (typeof XLSX === "undefined") return;
       const sample = [
-        { ID: "202690", RollNo: "90", AdmissionNo: "ADM-2026-090", AdmissionDate: "2026-12-12", Name: "ANANYA R", FatherName: "Raghavendra", Class: "LKG", Phone: "9845099090", TotalFee: 11000, PaidFee: 4000, VanFee: 2500, VanPaid: 1000 }
+        {
+          ID: "202690", RollNo: "90", AdmissionNo: "ADM-2026-090", AdmissionDate: "2026-12-12",
+          Name: "ANANYA R", Gender: "Female", Caste: "OBC", AadharCardNo: "XXXX-XXXX-9090",
+          FatherName: "Raghavendra", Class: "LKG", Phone: "9845099090",
+          PresentAddress: "7th Ward, Mariyammanahalli", PermanentAddress: "7th Ward, Mariyammanahalli, Hosapete Tq",
+          TotalFee: 11000, PaidFee: 4000, VanFee: 2500, VanPaid: 1000
+        }
       ];
       const ws = XLSX.utils.json_to_sheet(sample);
       const wb = XLSX.utils.book_new();
@@ -2228,6 +2621,7 @@
 
     function viewAdmission() {
       const allowDel = canDeleteCurrentRole();
+      const filteredStudents = getFilteredAdmissionStudents();
       return `
         <div class="grid-2">
           <div class="card">
@@ -2239,6 +2633,16 @@
               <div class="fg"><label>Admission No</label><input name="admissionNo" placeholder="ADM-2026-080" /></div>
               <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="2026-12-12" /></div>
               <div class="fg"><label>Student Name *</label><input name="name" placeholder="Full Name" required /></div>
+              <div class="fg">
+                <label>Gender *</label>
+                <select name="gender">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="fg"><label>Caste / Category</label><input name="caste" placeholder="e.g. SC / ST / OBC / GM" /></div>
+              <div class="fg"><label>Aadhar Card No.</label><input name="aadharNo" placeholder="XXXX-XXXX-XXXX" /></div>
               <div class="fg"><label>Father / Guardian Name</label><input name="fatherName" placeholder="Father Name" /></div>
               <div class="fg">
                 <label>Class</label>
@@ -2247,6 +2651,8 @@
                 </select>
               </div>
               <div class="fg"><label>Parent Mobile</label><input name="phone" placeholder="98XXXXXXXX" /></div>
+              <div class="fg full"><label>Present Address</label><input name="presentAddress" placeholder="Current residential address" /></div>
+              <div class="fg full"><label>Permanent Address</label><input name="permanentAddress" placeholder="Permanent home address" /></div>
               <div class="fg"><label>Total School Fee (₹)</label><input type="number" name="totalFee" value="10000" /></div>
               <div class="fg"><label>Initial Paid School Fee (₹)</label><input type="number" name="paidFee" value="0" /></div>
               <div class="fg"><label>Total Van Fee (₹)</label><input type="number" name="vanFee" value="0" /></div>
@@ -2264,15 +2670,19 @@
 
           <div class="card">
             <div class="card-hdr">
-              <h3>Bulk Student Upload via Excel (.xlsx / .csv)</h3>
+              <h3>Bulk Student Upload &amp; Admission Register Export</h3>
               <button class="btn btn-outline btn-sm" onclick="downloadSampleExcelTemplate()">⬇ Sample Excel</button>
             </div>
             <p style="font-size:13px;color:#475569;margin-bottom:12px;">
-              Columns: <strong>ID, RollNo, AdmissionNo, AdmissionDate, Name, FatherName, Class, Phone, TotalFee, PaidFee, VanFee, VanPaid</strong>
+              Columns: <strong>ID, RollNo, AdmissionNo, AdmissionDate, Name, Gender, Caste, AadharCardNo, FatherName, Class, Phone, PresentAddress, PermanentAddress, TotalFee, PaidFee, VanFee, VanPaid</strong>
             </p>
             <div class="fg">
               <label>Select Excel File</label>
               <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelStudentsUpload(this)" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="printAdmissionRegisterPDF()">📄 Admission Register PDF</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="exportAdmissionRegisterExcel()">📥 Admission Register Excel</button>
             </div>
             <div style="margin-top:14px;font-size:12.5px;color:#0f766e;background:#f0fdfa;padding:10px;border-radius:8px;">
               Total Students in System: <strong>${state.students.length}</strong>
@@ -2281,24 +2691,51 @@
         </div>
 
         <div class="card">
-          <div class="card-hdr"><h3>Admitted Students List — Edit &amp; Delete (${state.students.length})</h3></div>
+          <div class="card-hdr">
+            <h3>Admitted Students &amp; Admission Register (${filteredStudents.length} / ${state.students.length})</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="printAdmissionRegisterPDF()">📄 Download Admission Register PDF</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="exportAdmissionRegisterExcel()">📥 Download Admission Register Excel</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div style="flex:2 1 260px;">
+              <label style="font-size:12px;font-weight:600;">🔍 Search Student (Name / ID / Roll / Adm No / Aadhar / Phone / Caste / Address)</label>
+              <input type="text" value="${studentSearchQuery}" placeholder="Type student name, ID, roll no, Aadhar, mobile, caste or address..." oninput="studentSearchQuery=this.value;render();" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;">Class Filter</label>
+              <select onchange="filterClass=this.value;render();">
+                <option value="ALL" ${filterClass==="ALL"?"selected":""}>ALL CLASSES</option>
+                ${getClassOptions().map(c => `<option value="${c}" ${filterClass===c?"selected":""}>${c}</option>`).join("")}
+              </select>
+            </div>
+            ${studentSearchQuery || filterClass !== "ALL" ? `<div><button type="button" class="btn btn-outline btn-sm" onclick="studentSearchQuery='';filterClass='ALL';render();">✕ Clear Search</button></div>` : ""}
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Photo</th><th>ID / Roll</th><th>Student</th><th>Class</th><th>Parent &amp; Phone</th><th>School Fee</th><th>Van Fee</th><th>Actions</th></tr>
+                <tr><th>Photo</th><th>ID / Adm No</th><th>Student &amp; Gender</th><th>Caste &amp; Aadhar</th><th>Class</th><th>Parent &amp; Phone</th><th>Present &amp; Permanent Address</th><th>School &amp; Van Fee</th><th>Actions</th></tr>
               </thead>
               <tbody>
-                ${state.students.map(s => {
+                ${filteredStudents.map(s => {
                   const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
                   const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
                   return `<tr>
                     <td>${avatarHtml(s.photo, s.name, 40)}</td>
-                    <td><strong>${s.id}</strong><br><span style="font-size:11.5px;color:#64748b;">Roll: ${s.rollNo || "-"}</span></td>
-                    <td><strong>${s.name}</strong><br><span style="font-size:11.5px;color:#64748b;">${s.admissionNo || ""}</span></td>
+                    <td><strong>${s.id}</strong> (Roll: ${s.rollNo || "-"})<br><span style="font-size:11.5px;color:#64748b;">${s.admissionNo || ""} • ${s.admissionDate || ""}</span></td>
+                    <td><strong>${s.name}</strong><br><span class="badge b-blue">${s.gender || "-"}</span></td>
+                    <td><strong>${s.caste || "-"}</strong><br><span style="font-size:11.5px;color:#475569;">Aadhar: ${s.aadharNo || "-"}</span></td>
                     <td><span class="badge b-blue">${s.className}</span></td>
                     <td>${s.fatherName || "-"}<br><span style="font-size:11.5px;color:#64748b;">${s.phone || "-"}</span></td>
-                    <td>Paid: <strong style="color:#0d9488;">${inr(s.paidFee)}</strong><br><span style="font-size:11.5px;color:#dc2626;">Due: ${inr(sDue)}</span></td>
-                    <td>Paid: <strong style="color:#0d9488;">${inr(s.vanPaid)}</strong><br><span style="font-size:11.5px;color:#dc2626;">Due: ${inr(vDue)}</span></td>
+                    <td style="max-width:210px;font-size:11.5px;">
+                      <div><strong>Present:</strong> ${s.presentAddress || "-"}</div>
+                      <div style="color:#475569;margin-top:2px;"><strong>Permanent:</strong> ${s.permanentAddress || "-"}</div>
+                    </td>
+                    <td>
+                      School Paid: <strong style="color:#0d9488;">${inr(s.paidFee)}</strong> (Due: ${inr(sDue)})<br>
+                      <span style="font-size:11.5px;color:#475569;">Van Paid: ${inr(s.vanPaid)} (Due: ${inr(vDue)})</span>
+                    </td>
                     <td style="white-space:nowrap;">
                       <button class="btn btn-outline btn-sm" onclick="openEditStudentModal('${s.id}')">✏️ Edit</button>
                       ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">🗑 Delete</button>` : ""}
@@ -2463,7 +2900,197 @@
         </div>`;
     }
 
-    // ATTENDANCE
+    // ATTENDANCE (STUDENT + TEACHER LIVE SCHOOL LOCATION ATTENDANCE)
+    function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
+    }
+
+    function getCurrentDateTimeStamp() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const timeStr = now.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+      return { dateStr, timeStr };
+    }
+
+    function setSchoolCampusCoordinatesFromGPS() {
+      if (!session || session.role !== "admin") {
+        alert("Only Admin login can set School Location.");
+        return;
+      }
+      if (!navigator.geolocation) {
+        alert("GPS / Geolocation is not supported on this browser.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        state.school.latitude = Number(pos.coords.latitude.toFixed(6));
+        state.school.longitude = Number(pos.coords.longitude.toFixed(6));
+        autoSave();
+        render();
+        alert(`School Location set to Lat: ${state.school.latitude}, Lng: ${state.school.longitude}`);
+      }, err => {
+        alert("Unable to capture GPS location: " + err.message);
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+
+    function saveSchoolCampusSettings(e) {
+      e.preventDefault();
+      if (!session || session.role !== "admin") return;
+      const fd = new FormData(e.target);
+      state.school.place = String(fd.get("place") || state.school.place || "").trim();
+      state.school.latitude = Number(fd.get("latitude") || 15.1615);
+      state.school.longitude = Number(fd.get("longitude") || 76.3375);
+      state.school.allowedRadiusMeters = Math.max(10, Number(fd.get("allowedRadiusMeters") || 250));
+      autoSave();
+      render();
+      alert("School Location & Radius saved by Admin!");
+    }
+
+    function markStaffAttendanceByAdmin(punchType, staffIdOverride) {
+      if (!session || session.role !== "admin") {
+        alert("Staff Attendance entry is controlled ONLY by Admin login!");
+        return;
+      }
+      const selEl = document.getElementById("adminStaffAttSelect");
+      const chosenId = staffIdOverride || (selEl ? selEl.value : "");
+      const staffMember = (state.staffList || []).find(st => st.id === chosenId) || (state.staffList || [])[0];
+      const staffName = staffMember ? staffMember.name : "Staff";
+      const staffId = staffMember ? staffMember.id : "STF";
+      const assignedClass = staffMember ? (staffMember.assignedClass || "ALL") : "ALL";
+
+      const { dateStr, timeStr } = getCurrentDateTimeStamp();
+      const schoolLat = Number(state.school.latitude || 15.1615);
+      const schoolLng = Number(state.school.longitude || 76.3375);
+      const radius = Number(state.school.allowedRadiusMeters || 250);
+      const schoolPlace = state.school.place || "Sri Maruthi English Medium Pre Primary School, Mariyammanahalli";
+
+      const recordEntry = (lat, lng, accuracy, insideCampus, dist) => {
+        const entry = {
+          id: "TATT-" + Date.now().toString().slice(-6),
+          teacherId: staffId,
+          teacherName: staffName,
+          assignedClass,
+          date: dateStr,
+          time: timeStr,
+          punchType: punchType || "Present (Check-In)",
+          schoolLocation: schoolPlace,
+          latitude: lat,
+          longitude: lng,
+          accuracyMeters: accuracy,
+          distanceMeters: dist,
+          locationStatus: insideCampus ? `School Location Verified (${schoolPlace})` : `School Location (${dist}m)`,
+          enteredBy: "Admin",
+          mapUrl: `https://www.google.com/maps?q=${lat},${lng}`
+        };
+        state.teacherAttendanceLogs = [entry, ...(state.teacherAttendanceLogs || [])];
+        autoSave();
+        pushToCloudNow().catch(() => {});
+        render();
+        alert(`Admin Entry Saved: ${staffName} — ${entry.punchType} on ${dateStr} at ${timeStr} (${entry.locationStatus})`);
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const acc = Math.round(pos.coords.accuracy || 15);
+          const dist = calcDistanceMeters(lat, lng, schoolLat, schoolLng);
+          recordEntry(lat, lng, acc, dist <= radius, dist);
+        }, () => {
+          // Fallback directly to configured School Location with current date & time
+          recordEntry(schoolLat, schoolLng, 10, true, 0);
+        }, { enableHighAccuracy: true, timeout: 6000 });
+      } else {
+        recordEntry(schoolLat, schoolLng, 10, true, 0);
+      }
+    }
+
+    function markTeacherLiveLocationAttendance(punchType) {
+      if (!session || session.role !== "teacher") {
+        alert("Please log in as a Teacher to record live school self-attendance!");
+        return;
+      }
+      const { dateStr, timeStr } = getCurrentDateTimeStamp();
+      const schoolLat = Number(state.school.latitude || 15.1615);
+      const schoolLng = Number(state.school.longitude || 76.3375);
+      const radius = Number(state.school.allowedRadiusMeters || 250);
+      const schoolPlace = state.school.place || "Sri Maruthi English Medium Pre Primary School, Mariyammanahalli";
+      const teacherName = session.name || "Teacher";
+      const teacherId = session.staffId || session.username || "TCH";
+      const assignedClass = getTeacherAssignedClass();
+
+      const statusEl = document.getElementById("teacherLiveLocStatus");
+      if (statusEl) {
+        statusEl.textContent = "Capturing live school GPS location & sending to Admin...";
+      }
+
+      const saveSelfAttendance = (lat, lng, accuracy, dist, insideCampus) => {
+        const entry = {
+          id: "TATT-" + Date.now().toString().slice(-6),
+          teacherId,
+          teacherName,
+          assignedClass,
+          date: dateStr,
+          time: timeStr,
+          punchType: punchType || "Present (Check-In)",
+          schoolLocation: schoolPlace,
+          latitude: lat,
+          longitude: lng,
+          accuracyMeters: accuracy,
+          distanceMeters: dist,
+          locationStatus: insideCampus
+            ? `Inside School Campus (${dist}m / ${radius}m)`
+            : `Outside School Campus (${dist}m from school)`,
+          enteredBy: "Teacher Self (Live)",
+          sentToAdmin: true,
+          sentAt: `${dateStr} ${timeStr}`,
+          mapUrl: `https://www.google.com/maps?q=${lat},${lng}`
+        };
+        state.teacherAttendanceLogs = [entry, ...(state.teacherAttendanceLogs || [])];
+        autoSave();
+        pushToCloudNow().catch(() => {});
+        render();
+        alert(`Live Self Attendance sent to Admin!\nTeacher: ${teacherName}\nStatus: ${entry.punchType}\nDate & Time: ${dateStr} ${timeStr}\nLocation: ${entry.locationStatus}`);
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const acc = Math.round(pos.coords.accuracy || 15);
+          const dist = calcDistanceMeters(lat, lng, schoolLat, schoolLng);
+          saveSelfAttendance(lat, lng, acc, dist, dist <= radius);
+        }, () => {
+          saveSelfAttendance(schoolLat, schoolLng, 15, 0, true);
+        }, { enableHighAccuracy: true, timeout: 8000 });
+      } else {
+        saveSelfAttendance(schoolLat, schoolLng, 15, 0, true);
+      }
+    }
+
+    function deleteTeacherAttendanceLog(logId) {
+      if (!session || session.role !== "admin") return;
+      if (!confirm("Delete this teacher attendance entry?")) return;
+      state.teacherAttendanceLogs = (state.teacherAttendanceLogs || []).filter(x => x.id !== logId);
+      autoSave();
+      render();
+    }
+
     function markAttendance(studentId, status) {
       if (session && session.role === "student") return;
       if (!state.attendanceByDate[attDate]) state.attendanceByDate[attDate] = {};
@@ -2474,12 +3101,127 @@
 
     function viewAttendanceAndReport() {
       const isStudent = session && session.role === "student";
+      const isAdmin = session && session.role === "admin";
+      const isTeacher = session && session.role === "teacher";
       const canSeeFees = !isStudent || state.adminControls.studentCanViewFees !== false;
       const baseList = getStudentsForCurrentRole();
       const list = baseList.filter(s => filterClass === "ALL" || s.className === filterClass);
       const dayMap = state.attendanceByDate[attDate] || {};
+      const teacherLogs = (state.teacherAttendanceLogs || []).filter(l =>
+        isAdmin ? true : (l.teacherName === session.name || l.teacherId === session.staffId)
+      );
 
       return `
+        ${isTeacher ? `
+        <div class="card" style="border-left:5px solid #0d9488;">
+          <div class="card-hdr">
+            <div>
+              <h3>📍 Live School Self Attendance (Teacher Login → Sent to Admin)</h3>
+              <p style="font-size:12px;color:#475569;">
+                <strong>Teacher:</strong> ${session.name} (${session.designation || "Teacher"} • Class: ${getTeacherAssignedClass()})<br/>
+                <strong>School Campus:</strong> ${state.school.place} (GPS: ${state.school.latitude}, ${state.school.longitude} • Allowed Radius: ${state.school.allowedRadiusMeters || 250}m)
+              </p>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge b-blue">📅 ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="btn btn-accent" onclick="markTeacherLiveLocationAttendance('Present (Check-In)')">✅ Mark Live School Check-In &amp; Send to Admin</button>
+            <button type="button" class="btn btn-primary" onclick="markTeacherLiveLocationAttendance('Check-Out')">🏁 Mark Live School Check-Out &amp; Send to Admin</button>
+          </div>
+
+          <div id="teacherLiveLocStatus" style="font-size:12px;color:#0f766e;margin-bottom:8px;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th><th>Teacher</th><th>Attendance Type</th><th>Live Location Status</th><th>GPS &amp; Map</th><th>Admin Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${teacherLogs.length ? teacherLogs.map(l => `
+                  <tr>
+                    <td><strong>${l.date}</strong><br><span style="font-size:12px;font-weight:600;color:#1e3a8a;">${l.time}</span></td>
+                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">Class: ${l.assignedClass || "-"} • ${l.enteredBy || "Teacher"}</span></td>
+                    <td><span class="badge ${String(l.punchType).includes("Present")||String(l.punchType).includes("Check-In")?"b-green":"b-blue"}">${l.punchType}</span></td>
+                    <td style="font-size:12px;">
+                      <span class="badge ${String(l.locationStatus).includes("Inside")||String(l.locationStatus).includes("Verified")?"b-green":"b-amber"}">${l.locationStatus}</span><br/>
+                      <span style="color:#475569;font-size:11px;">${l.schoolLocation || state.school.place}</span>
+                    </td>
+                    <td style="font-size:11.5px;">
+                      Lat: ${l.latitude}, Lng: ${l.longitude}<br/>
+                      <a class="btn btn-outline btn-sm" style="margin-top:4px;" href="${l.mapUrl || `https://www.google.com/maps?q=${l.latitude},${l.longitude}`}" target="_blank" rel="noopener">🗺 Open Map</a>
+                    </td>
+                    <td><span class="badge b-green">Sent to Admin ✓</span></td>
+                  </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#64748b;">No live self-attendance recorded yet. Click Check-In above to send your live school attendance to Admin.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ""}
+
+        ${isAdmin ? `
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3>📍 Staff Attendance Entry (Admin Controlled • School Location + Current Date &amp; Time)</h3>
+              <p style="font-size:12px;color:#64748b;">
+                <strong>School Location:</strong> ${state.school.place} • <strong>GPS:</strong> ${state.school.latitude}, ${state.school.longitude} (Radius: ${state.school.allowedRadiusMeters || 250}m)
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span class="badge b-blue">📅 Current Date &amp; Time: ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setSchoolCampusCoordinatesFromGPS()">📌 Set Current GPS</button>
+            </div>
+          </div>
+
+          <div class="toolbar" style="background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Select Staff Member (Admin Control)</label>
+              <select id="adminStaffAttSelect">
+                ${(state.staffList || []).map(st => `<option value="${st.id}">${st.name} (${st.role || "Staff"} • ${st.assignedClass || "-"})</option>`).join("")}
+              </select>
+            </div>
+            <div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-accent btn-sm" onclick="markStaffAttendanceByAdmin('Present (Check-In)')">✅ Mark Present (School Location + Date/Time)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="markStaffAttendanceByAdmin('Check-Out')">🏁 Mark Check-Out (School Location + Date/Time)</button>
+            </div>
+          </div>
+
+          <form onsubmit="saveSchoolCampusSettings(event)" class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr auto;background:#f8fafc;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">
+            <div class="fg" style="margin-bottom:0;"><label>School Location Address</label><input name="place" value="${state.school.place || ""}" required /></div>
+            <div class="fg" style="margin-bottom:0;"><label>School Latitude</label><input type="number" step="any" name="latitude" value="${state.school.latitude || 15.1615}" required /></div>
+            <div class="fg" style="margin-bottom:0;"><label>School Longitude</label><input type="number" step="any" name="longitude" value="${state.school.longitude || 76.3375}" required /></div>
+            <div class="fg" style="margin-bottom:0;"><label>Radius (Meters)</label><input type="number" name="allowedRadiusMeters" value="${state.school.allowedRadiusMeters || 250}" required /></div>
+            <div class="fg" style="margin-bottom:0;display:flex;align-items:flex-end;"><button type="submit" class="btn btn-outline btn-sm">💾 Save Location</button></div>
+          </form>
+
+          <div id="teacherLiveLocStatus" style="font-size:12px;color:#0f766e;margin-bottom:8px;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th><th>Staff Name</th><th>Attendance Status</th><th>School Location</th><th>GPS Coordinates</th><th>Map</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${teacherLogs.length ? teacherLogs.map(l => `
+                  <tr>
+                    <td><strong>${l.date}</strong><br><span style="font-size:12px;font-weight:600;color:#1e3a8a;">${l.time}</span></td>
+                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">Class: ${l.assignedClass || "-"} • Source: <strong>${l.enteredBy || "Admin"}</strong></span>${l.sentToAdmin ? `<br><span class="badge b-green" style="margin-top:3px;">Received from Teacher</span>` : ""}</td>
+                    <td><span class="badge ${String(l.punchType).includes("Present")||String(l.punchType).includes("Check-In")?"b-green":"b-blue"}">${l.punchType}</span></td>
+                    <td style="font-size:12px;"><strong>${l.schoolLocation || state.school.place}</strong><br><span class="badge ${String(l.locationStatus).includes("Verified")||String(l.locationStatus).includes("In School")?"b-green":"b-amber"}">${l.locationStatus}</span></td>
+                    <td style="font-size:12px;">Lat: ${l.latitude}, Lng: ${l.longitude}</td>
+                    <td><a class="btn btn-outline btn-sm" href="${l.mapUrl || `https://www.google.com/maps?q=${l.latitude},${l.longitude}`}" target="_blank" rel="noopener">🗺 View Map</a></td>
+                    <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteTeacherAttendanceLog('${l.id}')">🗑</button></td>
+                  </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No staff attendance entries yet. Admin can mark staff attendance with current date, time &amp; school location above.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ""}
+
         <div class="card">
           <div class="card-hdr">
             <h3>Student Attendance &amp; Student Report</h3>
@@ -2871,9 +3613,11 @@
         const isSa = ex.code.toUpperCase().startsWith("SA");
         if (isFa && !fmt.showFaCols) return;
         if (isSa && !fmt.showSaCols) return;
-        oralTotal += Number(em.o || 0);
-        grand += Number(em.w || 0) + (fmt.showOralCols ? Number(em.o || 0) : 0);
-        maxSub += Number(ex.wMax || 0) + (fmt.showOralCols ? Number(ex.oMax || 0) : 0);
+        const exOralOn = fmt.showOralCols && isExamOralEnabled(ex);
+        const effO = exOralOn ? Number(em.o || 0) : 0;
+        oralTotal += effO;
+        grand += Number(em.w || 0) + effO;
+        maxSub += Number(ex.wMax || 0) + (exOralOn ? Number(ex.oMax || 0) : 0);
       });
 
       const pct = maxSub > 0 ? ((grand / maxSub) * 100) : 0;
@@ -3038,7 +3782,7 @@
         const examCells = visibleExams.map(ex => {
           const em = getStudentExamMarks(stu, sub, ex);
           return `<td><input type="number" class="marks-input" value="${em.w}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.id}','w',this.value)" /></td>` +
-            (fmt.showOralCols ? `<td><input type="number" class="marks-input" value="${em.o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.id}','o',this.value)" /></td>` : "");
+            (fmt.showOralCols ? (isExamOralEnabled(ex) ? `<td><input type="number" class="marks-input" value="${em.o}" ${dis} oninput="onLiveMarkInput('${stu.id}','${sub}','${ex.id}','o',this.value)" /></td>` : `<td style="color:#94a3b8;font-weight:600;">0</td>`) : "");
         }).join("");
 
         return `
@@ -3684,6 +4428,211 @@
       render();
     }
 
+    function openIndividualStudentFeesModal(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const sTot = Number(stu.totalFee || 0);
+      const sPaid = Number(stu.paidFee || 0);
+      const sDue = Math.max(0, sTot - sPaid);
+      const vTot = Number(stu.vanFee || 0);
+      const vPaid = Number(stu.vanPaid || 0);
+      const vDue = Math.max(0, vTot - vPaid);
+      const txList = state.feeTransactions.filter(t => t.studentId === stu.id);
+
+      document.getElementById("modalTitle").textContent = `Individual Student School Fees Details — ${stu.name} (${stu.id})`;
+      document.getElementById("modalBody").innerHTML = `
+        <div id="indivStudentFeeSheet" class="receipt-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${avatarHtml(stu.photo, stu.name, 52)}
+              <div>
+                <h3 style="margin:0;color:#1e3a8a;">${stu.name} (${stu.className})</h3>
+                <div style="font-size:12px;color:#475569;">ID: ${stu.id} • Adm No: ${stu.admissionNo || "-"} • Father: ${stu.fatherName || "-"} • Phone: ${stu.phone || "-"}</div>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <div><strong>Academic Year:</strong> ${state.school.academicYear}</div>
+              <div><strong>Total Balance Due:</strong> <span style="color:#dc2626;font-weight:700;">${inr(sDue + vDue)}</span></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+              <div style="font-weight:700;color:#1e3a8a;margin-bottom:4px;">School Fee Summary</div>
+              <div>Total School Fee: <strong>${inr(sTot)}</strong></div>
+              <div>Paid School Fee: <strong style="color:#0d9488;">${inr(sPaid)}</strong></div>
+              <div>Due School Fee: <strong style="color:#dc2626;">${inr(sDue)}</strong></div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+              <div style="font-weight:700;color:#b45309;margin-bottom:4px;">Van Fee Summary</div>
+              <div>Total Van Fee: <strong>${inr(vTot)}</strong></div>
+              <div>Paid Van Fee: <strong style="color:#0d9488;">${inr(vPaid)}</strong></div>
+              <div>Due Van Fee: <strong style="color:#dc2626;">${inr(vDue)}</strong></div>
+            </div>
+          </div>
+
+          <h4 style="margin-bottom:6px;">Payment Receipts History (${txList.length})</h4>
+          <table>
+            <thead><tr><th>Receipt No</th><th>Date</th><th>Category</th><th>Mode</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              ${txList.length ? txList.map(t => `
+                <tr>
+                  <td><strong>${t.receiptNo}</strong></td>
+                  <td>${t.date}</td>
+                  <td>${t.category}</td>
+                  <td>${t.mode}</td>
+                  <td><strong>${inr(t.amount)}</strong></td>
+                  <td>${t.adminStatus}</td>
+                </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#64748b;">No receipts recorded yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn btn-accent btn-sm" onclick="exportSingleStudentFeesExcel('${stu.id}')">📥 Download Student Fees Excel</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="printElementById('indivStudentFeeSheet','Student Fees Statement - ${stu.name}')">📄 Download / Print Student Fees PDF</button>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function exportSingleStudentFeesExcel(studentId) {
+      if (typeof XLSX === "undefined") return;
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const wb = XLSX.utils.book_new();
+      const summary = [{
+        StudentID: stu.id,
+        Name: stu.name,
+        Class: stu.className,
+        FatherName: stu.fatherName || "-",
+        Phone: stu.phone || "-",
+        TotalSchoolFee: Number(stu.totalFee || 0),
+        PaidSchoolFee: Number(stu.paidFee || 0),
+        SchoolDue: Math.max(0, Number(stu.totalFee || 0) - Number(stu.paidFee || 0)),
+        TotalVanFee: Number(stu.vanFee || 0),
+        PaidVanFee: Number(stu.vanPaid || 0),
+        VanDue: Math.max(0, Number(stu.vanFee || 0) - Number(stu.vanPaid || 0))
+      }];
+      const txs = state.feeTransactions.filter(t => t.studentId === stu.id).map(t => ({
+        ReceiptNo: t.receiptNo,
+        Date: t.date,
+        Category: t.category,
+        Mode: t.mode,
+        Amount: Number(t.amount || 0),
+        CollectedBy: t.collectedBy,
+        Status: t.adminStatus,
+        Notes: t.notes || ""
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), "Fee_Summary");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txs), "Receipts");
+      XLSX.writeFile(wb, `${stu.id}_${stu.name.replace(/\s+/g, "_")}_Fees_Details.xlsx`);
+    }
+
+    function exportStudentsFeesExcel() {
+      if (typeof XLSX === "undefined") return;
+      const wb = XLSX.utils.book_new();
+      const summaryRows = state.students.map((s, idx) => {
+        const sDue = Math.max(0, Number(s.totalFee || 0) - Number(s.paidFee || 0));
+        const vDue = Math.max(0, Number(s.vanFee || 0) - Number(s.vanPaid || 0));
+        return {
+          SlNo: idx + 1,
+          StudentID: s.id,
+          RollNo: s.rollNo || "-",
+          StudentName: s.name,
+          FatherName: s.fatherName || "-",
+          Class: s.className,
+          Phone: s.phone || "-",
+          TotalSchoolFee: Number(s.totalFee || 0),
+          PaidSchoolFee: Number(s.paidFee || 0),
+          DueSchoolFee: sDue,
+          TotalVanFee: Number(s.vanFee || 0),
+          PaidVanFee: Number(s.vanPaid || 0),
+          DueVanFee: vDue,
+          TotalDue: sDue + vDue
+        };
+      });
+      const txRows = state.feeTransactions.map(t => {
+        const stu = state.students.find(s => s.id === t.studentId) || {};
+        return {
+          ReceiptNo: t.receiptNo,
+          Date: t.date,
+          StudentID: t.studentId,
+          StudentName: stu.name || t.studentId,
+          Class: stu.className || "-",
+          Category: t.category,
+          Amount: Number(t.amount || 0),
+          Mode: t.mode,
+          CollectedBy: t.collectedBy,
+          Status: t.adminStatus
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Students_Fees_Summary");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows), "Fees_Receipts");
+      XLSX.writeFile(wb, "Sri_Maruthi_Students_Fees_Details.xlsx");
+    }
+
+    function printStudentsFeesPDF() {
+      let totSchool = 0, paidSchool = 0, dueSchool = 0, totVan = 0, paidVan = 0, dueVan = 0;
+      const rowsHtml = state.students.map((s, idx) => {
+        const sT = Number(s.totalFee || 0);
+        const sP = Number(s.paidFee || 0);
+        const sD = Math.max(0, sT - sP);
+        const vT = Number(s.vanFee || 0);
+        const vP = Number(s.vanPaid || 0);
+        const vD = Math.max(0, vT - vP);
+        totSchool += sT; paidSchool += sP; dueSchool += sD;
+        totVan += vT; paidVan += vP; dueVan += vD;
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${s.id}</td>
+            <td><strong>${s.name}</strong><br><small>${s.fatherName || "-"}</small></td>
+            <td>${s.className}</td>
+            <td>${s.phone || "-"}</td>
+            <td>${inr(sT)}</td>
+            <td style="color:#0d9488;font-weight:bold;">${inr(sP)}</td>
+            <td style="color:#dc2626;font-weight:bold;">${inr(sD)}</td>
+            <td>${inr(vT)}</td>
+            <td style="color:#0d9488;font-weight:bold;">${inr(vP)}</td>
+            <td style="color:#dc2626;font-weight:bold;">${inr(vD)}</td>
+          </tr>`;
+      }).join("");
+
+      const w = window.open("", "_blank", "width=1200,height=800");
+      w.document.write(`
+        <html><head><title>Students Fees Details — ${state.school.nameEn}</title>
+        <style>
+          @page{size:A4 landscape;margin:8mm;}
+          body{font-family:Arial,sans-serif;padding:14px;color:#0f172a;}
+          h2{color:#1e3a8a;margin:0 0 4px;}
+          .sum{display:flex;gap:14px;margin:10px 0;font-size:12px;}
+          .box{border:1px solid #cbd5e1;padding:7px 12px;border-radius:8px;background:#f8fafc;}
+          table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;}
+          th,td{border:1px solid #94a3b8;padding:6px;text-align:left;}
+          th{background:#f1f5f9;color:#1e3a8a;}
+        </style></head><body>
+          <h2>${state.school.nameEn} — Students Fees Details Report</h2>
+          <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+          <div class="sum">
+            <div class="box"><strong>School Fee:</strong> Total ${inr(totSchool)} | Paid ${inr(paidSchool)} | Due ${inr(dueSchool)}</div>
+            <div class="box"><strong>Van Fee:</strong> Total ${inr(totVan)} | Paid ${inr(paidVan)} | Due ${inr(dueVan)}</div>
+            <div class="box"><strong>Grand Total Due:</strong> <span style="color:#dc2626;">${inr(dueSchool + dueVan)}</span></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Sl</th><th>ID</th><th>Student &amp; Father</th><th>Class</th><th>Mobile</th>
+                <th>School Total</th><th>School Paid</th><th>School Due</th>
+                <th>Van Total</th><th>Van Paid</th><th>Van Due</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
     function viewFeesIncomeExpensesAndBills() {
       const isAdmin = session && session.role === "admin";
       const isStudent = session && session.role === "student";
@@ -3816,13 +4765,104 @@
           </div>
         </div>
 
+        <div class="card" style="border-left:5px solid #0d9488;">
+          <div class="card-hdr">
+            <div>
+              <h3>📥 Students Fees Excel File Upload (Immediate All Students Fees Update)</h3>
+              <p style="font-size:12px;color:#475569;">
+                Excel file upload maadida takshana matching / all students fees (<strong>TotalFee, PaidFee, VanFee, VanPaid</strong>) immediate agi update aaguttade mattu cloud/local save aaguttade.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="downloadFeesUploadTemplateExcel()">⬇ Download Students Fees Excel Template</button>
+            </div>
+          </div>
+          <div class="grid-2" style="align-items:end;">
+            <div class="fg" style="margin-bottom:0;">
+              <label>Upload Students Fees Excel File (.xlsx / .xls / .csv) *</label>
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudentsFeesExcelUpload(this)" />
+              ${pendingFeesExcelFileName ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;">Uploaded File: <strong>${pendingFeesExcelFileName}</strong> (${pendingFeesExcelRows.length} rows)</div>` : ""}
+            </div>
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;">
+              <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Optional: Apply Same Fees to All Students Immediately</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+                <input id="bulkAllTotalFee" type="number" placeholder="Total Fee ₹" />
+                <input id="bulkAllPaidFee" type="number" placeholder="Paid Fee ₹" />
+                <input id="bulkAllVanFee" type="number" placeholder="Van Fee ₹" />
+                <input id="bulkAllVanPaid" type="number" placeholder="Van Paid ₹" />
+              </div>
+              <button type="button" class="btn btn-accent btn-sm" style="width:100%;" onclick="applyBulkFeesToAllStudentsNow()">⚡ Update All Students Fees Now</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
-          <div class="card-hdr"><h3>School &amp; Van Fees Transactions — Receipt, Edit, Delete &amp; Admin Confirm</h3></div>
+          <div class="card-hdr">
+            <div>
+              <h3>🎓 Students School &amp; Van Fees Details — Individual View, PDF &amp; Excel</h3>
+              <p style="font-size:12px;color:#64748b;">View individual student school fees details, or download complete Students Fees Details in PDF &amp; Excel.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="printStudentsFeesPDF()">📄 Students Fees Details PDF</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="exportStudentsFeesExcel()">📥 Students Fees Details Excel</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div>
+              <label style="font-size:12px;font-weight:600;">👤 Show Individual Student School Fees Details</label>
+              <select onchange="individualFeeStudentId=this.value;if(this.value)openIndividualStudentFeesModal(this.value);">
+                <option value="">-- Select Student to View Individual Fees Details --</option>
+                ${state.students.map(s => `<option value="${s.id}" ${individualFeeStudentId===s.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;">Filter Transactions by Student</label>
+              <select onchange="feeStudentFilter=this.value;render();">
+                <option value="ALL" ${feeStudentFilter==="ALL"?"selected":""}>ALL STUDENTS</option>
+                ${state.students.map(s => `<option value="${s.id}" ${feeStudentFilter===s.id?"selected":""}>${s.id} — ${s.name}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th><th>Class</th><th>School Fee (Total / Paid / Due)</th><th>Van Fee (Total / Paid / Due)</th><th>Individual Fees Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.students.filter(s => feeStudentFilter === "ALL" || s.id === feeStudentFilter).map(s => {
+                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                  return `<tr>
+                    <td><strong>${s.name}</strong> (${s.id})</td>
+                    <td><span class="badge b-blue">${s.className}</span></td>
+                    <td>Total: ${inr(s.totalFee)} • Paid: <strong style="color:#0d9488;">${inr(s.paidFee)}</strong> • Due: <strong style="color:#dc2626;">${inr(sDue)}</strong></td>
+                    <td>Total: ${inr(s.vanFee)} • Paid: <strong style="color:#0d9488;">${inr(s.vanPaid)}</strong> • Due: <strong style="color:#dc2626;">${inr(vDue)}</strong></td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="openIndividualStudentFeesModal('${s.id}')">👁 Show Individual Fees</button>
+                      <button type="button" class="btn btn-outline btn-sm" onclick="exportSingleStudentFeesExcel('${s.id}')">📥 Excel</button>
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>School &amp; Van Fees Transactions — Receipt, Edit, Delete &amp; Admin Confirm</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="printStudentsFeesPDF()">📄 Fees PDF</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="exportStudentsFeesExcel()">📥 Fees Excel</button>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Receipt &amp; Date</th><th>Student</th><th>Category</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                ${state.feeTransactions.map(t => {
+                ${state.feeTransactions.filter(t => feeStudentFilter === "ALL" || t.studentId === feeStudentFilter).map(t => {
                   const stu = state.students.find(s => s.id === t.studentId) || {};
                   const ok = t.adminStatus === "Confirmed";
                   return `<tr>

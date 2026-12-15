@@ -68,7 +68,7 @@
     }
     .login-logo {
       width: 64px; height: 64px; border-radius: 12px; object-fit: contain;
-      background: #fff; border: 2px solid var(--border); padding: 3px; flex-shrink: 0;
+      background: transparent; border: none; padding: 0; flex-shrink: 0;
     }
     .fg { margin-bottom: 10px; }
     .fg label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
@@ -102,8 +102,8 @@
       display: flex; gap: 10px; align-items: center;
     }
     .brand img {
-      width: 48px; height: 48px; border-radius: 10px; background: #fff;
-      object-fit: contain; padding: 2px; flex-shrink: 0;
+      width: 48px; height: 48px; border-radius: 10px; background: transparent;
+      object-fit: contain; padding: 0; flex-shrink: 0;
     }
     .nav { padding: 10px; flex: 1; overflow-y: auto; }
     .nav-btn {
@@ -291,43 +291,6 @@
     .comp-col { background: #f8fafc; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; }
     .comp-col small { display: block; color: #64748b; margin-bottom: 4px; font-size: 12px; }
     .comp-col strong { font-size: 17px; color: #0f172a; }
-
-
-    /* LIVE CAMERA & PHOTO ATTENDANCE */
-    .live-cam-box {
-      border: 2px solid var(--accent);
-      border-radius: 12px;
-      padding: 12px;
-      background: #f0fdfa;
-      margin-bottom: 14px;
-    }
-    .live-cam-video {
-      width: 100%;
-      max-width: 340px;
-      height: 240px;
-      object-fit: cover;
-      border-radius: 10px;
-      background: #0f172a;
-      border: 2px solid #0d9488;
-      display: block;
-    }
-    .live-cam-preview {
-      width: 120px;
-      height: 120px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 2px solid #16a34a;
-      background: #fff;
-    }
-    .att-selfie-thumb {
-      width: 56px;
-      height: 56px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 2px solid #cbd5e1;
-      cursor: pointer;
-      display: block;
-    }
 
     @media print {
       .sidebar, .topbar, .no-print { display: none !important; }
@@ -705,9 +668,6 @@
     let editFeeBill = { name: "", type: "", data: "" };
     let pendingIncomeBill = { name: "", type: "", data: "" };
     let pendingExpenseBill = { name: "", type: "", data: "" };
-    let liveCameraStream = null;
-    let capturedLiveAttendancePhoto = "";
-    let adminStaffAttendancePhoto = "";
     let editIncomeBill = { name: "", type: "", data: "" };
     let editExpenseBill = { name: "", type: "", data: "" };
     let reportTypeFilter = "ALL"; // ALL | INCOME | EXPENSE
@@ -1267,7 +1227,6 @@
     }
 
     function logout() {
-      stopLiveAttendanceCamera();
       session = null;
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginOverlay").classList.remove("hidden");
@@ -1328,7 +1287,6 @@
     }
 
     function switchTab(tab) {
-      stopLiveAttendanceCamera();
       const allowed = getAllowedTabsForCurrentRole();
       if (!allowed.some(t => t.id === tab)) {
         tab = allowed[0] ? allowed[0].id : "dashboard";
@@ -1890,12 +1848,34 @@
     function handleSchoolLogoUpload(input) {
       const file = input.files && input.files[0];
       if (!file) return;
-      readImageCompressed(file, 260, 0.9, dataUrl => {
-        state.school.logo = dataUrl;
-        refreshLogos();
-        autoSave();
-        render();
-      });
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 260;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) {
+              d[i + 3] = 0;
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+          state.school.logo = canvas.toDataURL("image/png");
+          refreshLogos();
+          autoSave();
+          render();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     // STUDENT EXAM RESULT PORTAL
@@ -2118,7 +2098,7 @@
         <div class="card">
           <div class="card-hdr">
             <div style="display:flex;align-items:center;gap:12px;">
-              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:56px;height:56px;border-radius:10px;object-fit:contain;border:1px solid var(--border);padding:3px;background:#fff;" alt="School Logo" />
+              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:transparent;" alt="School Logo" />
               <div>
                 <h2 style="font-size:18px;color:var(--primary);">Sri Maruthi English Medium Pre Primary School</h2>
                 <div style="font-size:13px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
@@ -2138,15 +2118,15 @@
           </div>
           <img src="${homeImg}" class="home-hero-photo" alt="School Home Photo" onerror="this.style.display='none'" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees, Income, Expenses &amp; Bills</button>
-            <button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>
+            ${!isStudent ? `<button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees, Income, Expenses &amp; Bills</button>` : ""}
+            ${!isStudent ? `<button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">📝 Exam Type (Create / Edit / Delete)</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
             <button class="btn btn-outline btn-sm" onclick="switchTab('attendance')">✅ Attendance &amp; Report</button>
           </div>
         </div>
 
-        ${isTeacher ? "" : `
+        ${(isTeacher || isStudent) ? "" : `
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-val">${state.students.length}</div><div class="kpi-note">Staff count: ${state.staffList.length}</div></div>
           <div class="kpi-card"><div class="kpi-label">Total All Income</div><div class="kpi-val" style="color:#0d9488;">${canSeeFees ? inr(totalIncome) : "Restricted"}</div><div class="kpi-note">${canSeeFees ? `Fees: ${inr(paidSchoolFee + paidVanFee)} • Other Income: ${inr(otherIncome)}` : "Hidden by Admin"}</div></div>
@@ -2942,7 +2922,7 @@
         </div>`;
     }
 
-    // ATTENDANCE (STUDENT + TEACHER & STAFF LIVE PHOTO + SCHOOL LOCATION ATTENDANCE)
+    // ATTENDANCE (STUDENT + TEACHER LIVE SCHOOL LOCATION ATTENDANCE)
     function calcDistanceMeters(lat1, lon1, lat2, lon2) {
       const toRad = d => (d * Math.PI) / 180;
       const R = 6371000;
@@ -2968,125 +2948,6 @@
         hour12: true
       });
       return { dateStr, timeStr };
-    }
-
-    function stopLiveAttendanceCamera() {
-      if (liveCameraStream) {
-        try {
-          liveCameraStream.getTracks().forEach(t => t.stop());
-        } catch (_) {}
-        liveCameraStream = null;
-      }
-    }
-
-    async function startLiveAttendanceCamera(videoId, statusId) {
-      const videoEl = document.getElementById(videoId);
-      const statusEl = document.getElementById(statusId);
-      if (!videoEl) return;
-      stopLiveAttendanceCamera();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (statusEl) statusEl.textContent = "Live camera not supported in this browser. Use 'Take / Upload Live Photo' button below.";
-        alert("Camera API not supported on this browser. Please use the 'Take / Upload Live Photo' button.");
-        return;
-      }
-      try {
-        if (statusEl) statusEl.textContent = "Opening live front camera...";
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-        liveCameraStream = stream;
-        videoEl.srcObject = stream;
-        await videoEl.play();
-        if (statusEl) statusEl.textContent = "Live camera active! Click 'Capture Live Photo' before marking attendance.";
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "Camera permission denied or unavailable. Use 'Take / Upload Live Photo' button.";
-        alert("Unable to access camera: " + err.message + "\nYou can still use the 'Take / Upload Live Photo' button.");
-      }
-    }
-
-    function captureLivePhotoFromVideo(videoId, previewId, targetRole, statusId) {
-      const videoEl = document.getElementById(videoId);
-      const prevEl = document.getElementById(previewId);
-      const statusEl = document.getElementById(statusId);
-      if (!videoEl || !videoEl.srcObject || videoEl.videoWidth === 0) {
-        alert("Please click 'Start Live Camera' first (or use 'Take / Upload Live Photo').");
-        return;
-      }
-      const canvas = document.createElement("canvas");
-      const maxW = 480;
-      const scale = Math.min(1, maxW / videoEl.videoWidth);
-      canvas.width = Math.round(videoEl.videoWidth * scale);
-      canvas.height = Math.round(videoEl.videoHeight * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-
-      // Stamp school name, date & time onto captured live photo
-      const { dateStr, timeStr } = getCurrentDateTimeStamp();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-      ctx.fillRect(0, canvas.height - 34, canvas.width, 34);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 11px Arial";
-      ctx.fillText(`Sri Maruthi School • ${dateStr} ${timeStr}`, 8, canvas.height - 13);
-
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      if (targetRole === "admin") {
-        adminStaffAttendancePhoto = dataUrl;
-      } else {
-        capturedLiveAttendancePhoto = dataUrl;
-      }
-      if (prevEl) {
-        prevEl.src = dataUrl;
-        prevEl.style.display = "block";
-      }
-      if (statusEl) {
-        statusEl.textContent = `Live photo captured at ${dateStr} ${timeStr}! Ready to submit attendance.`;
-      }
-    }
-
-    function handleFallbackLivePhotoFile(input, previewId, targetRole, statusId) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      readImageCompressed(file, 480, 0.85, dataUrl => {
-        if (targetRole === "admin") {
-          adminStaffAttendancePhoto = dataUrl;
-        } else {
-          capturedLiveAttendancePhoto = dataUrl;
-        }
-        const prevEl = document.getElementById(previewId);
-        if (prevEl) {
-          prevEl.src = dataUrl;
-          prevEl.style.display = "block";
-        }
-        const statusEl = document.getElementById(statusId);
-        if (statusEl) {
-          const { dateStr, timeStr } = getCurrentDateTimeStamp();
-          statusEl.textContent = `Live photo selected at ${dateStr} ${timeStr}! Ready to submit attendance.`;
-        }
-      });
-    }
-
-    function openAttendancePhotoModal(logId) {
-      const log = (state.teacherAttendanceLogs || []).find(x => x.id === logId);
-      if (!log || !log.livePhoto) {
-        alert("No live photo attached to this attendance entry.");
-        return;
-      }
-      document.getElementById("modalTitle").textContent = `Live Attendance Photo — ${log.teacherName} (${log.date} ${log.time})`;
-      document.getElementById("modalBody").innerHTML = `
-        <div style="text-align:center;">
-          <img src="${log.livePhoto}" alt="${log.teacherName}" style="max-width:100%;max-height:65vh;border-radius:12px;border:2px solid #0d9488;margin-bottom:10px;" />
-          <div style="font-size:13.5px;font-weight:700;color:#0f172a;">${log.teacherName} (${log.staffRole || "Teacher / Staff"})</div>
-          <div style="font-size:12.5px;color:#475569;margin-top:4px;">
-            Status: <strong>${log.punchType}</strong> • Date &amp; Time: <strong>${log.date} ${log.time}</strong><br/>
-            Location: <strong>${log.locationStatus}</strong> (${log.schoolLocation || state.school.place})<br/>
-            GPS: ${log.latitude}, ${log.longitude} • Entered By: <strong>${log.enteredBy || "-"}</strong>
-          </div>
-          <div style="margin-top:10px;">
-            <a class="btn btn-outline btn-sm" href="${log.mapUrl || `https://www.google.com/maps?q=${log.latitude},${log.longitude}`}" target="_blank" rel="noopener">🗺 Open Location in Google Maps</a>
-          </div>
-        </div>`;
-      document.getElementById("modalBackdrop").classList.add("open");
     }
 
     function setSchoolCampusCoordinatesFromGPS() {
@@ -3132,9 +2993,7 @@
       const staffMember = (state.staffList || []).find(st => st.id === chosenId) || (state.staffList || [])[0];
       const staffName = staffMember ? staffMember.name : "Staff";
       const staffId = staffMember ? staffMember.id : "STF";
-      const staffRole = staffMember ? (staffMember.role || "Staff") : "Staff";
       const assignedClass = staffMember ? (staffMember.assignedClass || "ALL") : "ALL";
-      const photoToAttach = adminStaffAttendancePhoto || (staffMember && staffMember.photo) || "";
 
       const { dateStr, timeStr } = getCurrentDateTimeStamp();
       const schoolLat = Number(state.school.latitude || 15.1615);
@@ -3147,13 +3006,10 @@
           id: "TATT-" + Date.now().toString().slice(-6),
           teacherId: staffId,
           teacherName: staffName,
-          staffRole,
           assignedClass,
           date: dateStr,
           time: timeStr,
           punchType: punchType || "Present (Check-In)",
-          livePhoto: photoToAttach,
-          photoVerified: !!adminStaffAttendancePhoto,
           schoolLocation: schoolPlace,
           latitude: lat,
           longitude: lng,
@@ -3164,12 +3020,10 @@
           mapUrl: `https://www.google.com/maps?q=${lat},${lng}`
         };
         state.teacherAttendanceLogs = [entry, ...(state.teacherAttendanceLogs || [])];
-        adminStaffAttendancePhoto = "";
-        stopLiveAttendanceCamera();
         autoSave();
         pushToCloudNow().catch(() => {});
         render();
-        alert(`Admin Entry Saved with Photo: ${staffName} — ${entry.punchType} on ${dateStr} at ${timeStr}`);
+        alert(`Admin Entry Saved: ${staffName} — ${entry.punchType} on ${dateStr} at ${timeStr} (${entry.locationStatus})`);
       };
 
       if (navigator.geolocation) {
@@ -3180,6 +3034,7 @@
           const dist = calcDistanceMeters(lat, lng, schoolLat, schoolLng);
           recordEntry(lat, lng, acc, dist <= radius, dist);
         }, () => {
+          // Fallback directly to configured School Location with current date & time
           recordEntry(schoolLat, schoolLng, 10, true, 0);
         }, { enableHighAccuracy: true, timeout: 6000 });
       } else {
@@ -3189,11 +3044,7 @@
 
     function markTeacherLiveLocationAttendance(punchType) {
       if (!session || session.role !== "teacher") {
-        alert("Please log in as a Teacher / Staff to record live photo attendance!");
-        return;
-      }
-      if (!capturedLiveAttendancePhoto) {
-        alert("Live Photo Required! Please click 'Start Live Camera' and 'Capture Live Photo' (or 'Take / Upload Live Photo') before marking live attendance.");
+        alert("Please log in as a Teacher to record live school self-attendance!");
         return;
       }
       const { dateStr, timeStr } = getCurrentDateTimeStamp();
@@ -3203,13 +3054,11 @@
       const schoolPlace = state.school.place || "Sri Maruthi English Medium Pre Primary School, Mariyammanahalli";
       const teacherName = session.name || "Teacher";
       const teacherId = session.staffId || session.username || "TCH";
-      const staffRole = session.designation || "Teacher";
       const assignedClass = getTeacherAssignedClass();
-      const photoData = capturedLiveAttendancePhoto;
 
       const statusEl = document.getElementById("teacherLiveLocStatus");
       if (statusEl) {
-        statusEl.textContent = "Capturing live GPS coordinates & sending live photo attendance to Admin...";
+        statusEl.textContent = "Capturing live school GPS location & sending to Admin...";
       }
 
       const saveSelfAttendance = (lat, lng, accuracy, dist, insideCampus) => {
@@ -3217,13 +3066,10 @@
           id: "TATT-" + Date.now().toString().slice(-6),
           teacherId,
           teacherName,
-          staffRole,
           assignedClass,
           date: dateStr,
           time: timeStr,
           punchType: punchType || "Present (Check-In)",
-          livePhoto: photoData,
-          photoVerified: true,
           schoolLocation: schoolPlace,
           latitude: lat,
           longitude: lng,
@@ -3232,18 +3078,16 @@
           locationStatus: insideCampus
             ? `Inside School Campus (${dist}m / ${radius}m)`
             : `Outside School Campus (${dist}m from school)`,
-          enteredBy: "Teacher/Staff Live Photo",
+          enteredBy: "Teacher Self (Live)",
           sentToAdmin: true,
           sentAt: `${dateStr} ${timeStr}`,
           mapUrl: `https://www.google.com/maps?q=${lat},${lng}`
         };
         state.teacherAttendanceLogs = [entry, ...(state.teacherAttendanceLogs || [])];
-        capturedLiveAttendancePhoto = "";
-        stopLiveAttendanceCamera();
         autoSave();
         pushToCloudNow().catch(() => {});
         render();
-        alert(`Live Photo Attendance Recorded & Sent to Admin!\nName: ${teacherName}\nStatus: ${entry.punchType}\nDate & Time: ${dateStr} ${timeStr}\nLocation: ${entry.locationStatus}`);
+        alert(`Live Self Attendance sent to Admin!\nTeacher: ${teacherName}\nStatus: ${entry.punchType}\nDate & Time: ${dateStr} ${timeStr}\nLocation: ${entry.locationStatus}`);
       };
 
       if (navigator.geolocation) {
@@ -3261,76 +3105,9 @@
       }
     }
 
-    function exportTeachersStaffAttendanceExcel() {
-      if (typeof XLSX === "undefined") return;
-      const logs = state.teacherAttendanceLogs || [];
-      const rows = logs.map((l, idx) => ({
-        SlNo: idx + 1,
-        Date: l.date,
-        Time: l.time,
-        StaffID: l.teacherId || "-",
-        Name: l.teacherName,
-        Role: l.staffRole || "Teacher / Staff",
-        AssignedClass: l.assignedClass || "-",
-        AttendanceType: l.punchType,
-        LivePhotoAttached: l.livePhoto ? "Yes" : "No",
-        LocationStatus: l.locationStatus,
-        SchoolLocation: l.schoolLocation || state.school.place,
-        Latitude: l.latitude,
-        Longitude: l.longitude,
-        EnteredBy: l.enteredBy || "-"
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Teachers_Staff_Attendance");
-      XLSX.writeFile(wb, "Sri_Maruthi_Teachers_Staff_Live_Attendance.xlsx");
-    }
-
-    function printTeachersStaffAttendancePDF() {
-      const logs = state.teacherAttendanceLogs || [];
-      const rowsHtml = logs.map((l, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${l.livePhoto ? `<img src="${l.livePhoto}" style="width:46px;height:46px;border-radius:6px;object-fit:cover;" />` : "-"}</td>
-          <td><strong>${l.date}</strong><br>${l.time}</td>
-          <td><strong>${l.teacherName}</strong><br><small>${l.staffRole || "Teacher / Staff"} • ${l.assignedClass || "-"}</small></td>
-          <td><strong>${l.punchType}</strong></td>
-          <td>${l.locationStatus}<br><small>${l.schoolLocation || state.school.place}</small></td>
-          <td>${l.latitude}, ${l.longitude}</td>
-          <td>${l.enteredBy || "-"}</td>
-        </tr>`).join("");
-
-      const w = window.open("", "_blank", "width=1200,height=800");
-      w.document.write(`
-        <html><head><title>Teachers &amp; Staff Live Attendance Report</title>
-        <style>
-          @page{size:A4 landscape;margin:8mm;}
-          body{font-family:Arial,sans-serif;padding:12px;color:#0f172a;}
-          h2{color:#1e3a8a;margin:0 0 4px;}
-          table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px;}
-          th,td{border:1px solid #94a3b8;padding:6px;text-align:left;vertical-align:middle;}
-          th{background:#f1f5f9;color:#1e3a8a;}
-        </style></head><body>
-          <h2>${state.school.nameEn} — Teachers &amp; Staff Live Photo Attendance Register</h2>
-          <div style="font-size:12px;color:#475569;">${state.school.place} • Total Records: ${logs.length}</div>
-          <table>
-            <thead>
-              <tr>
-                <th>Sl</th><th>Live Photo</th><th>Date &amp; Time</th><th>Teacher / Staff</th>
-                <th>Status</th><th>School Location &amp; GPS Status</th><th>Coordinates</th><th>Entry Mode</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </body></html>`);
-      w.document.close();
-      w.focus();
-      w.print();
-    }
-
     function deleteTeacherAttendanceLog(logId) {
       if (!session || session.role !== "admin") return;
-      if (!confirm("Delete this teacher / staff attendance entry?")) return;
+      if (!confirm("Delete this teacher attendance entry?")) return;
       state.teacherAttendanceLogs = (state.teacherAttendanceLogs || []).filter(x => x.id !== logId);
       autoSave();
       render();
@@ -3361,10 +3138,10 @@
         <div class="card" style="border-left:5px solid #0d9488;">
           <div class="card-hdr">
             <div>
-              <h3>📸 Teachers &amp; Staff Live Attendance with Live Photo (Teacher Login → Admin)</h3>
+              <h3>📍 Live School Self Attendance (Teacher Login → Sent to Admin)</h3>
               <p style="font-size:12px;color:#475569;">
-                <strong>Teacher / Staff:</strong> ${session.name} (${session.designation || "Teacher"} • Class: ${getTeacherAssignedClass()})<br/>
-                <strong>School Campus:</strong> ${state.school.place} (GPS: ${state.school.latitude}, ${state.school.longitude} • Radius: ${state.school.allowedRadiusMeters || 250}m)
+                <strong>Teacher:</strong> ${session.name} (${session.designation || "Teacher"} • Class: ${getTeacherAssignedClass()})<br/>
+                <strong>School Campus:</strong> ${state.school.place} (GPS: ${state.school.latitude}, ${state.school.longitude} • Allowed Radius: ${state.school.allowedRadiusMeters || 250}m)
               </p>
             </div>
             <div style="text-align:right;">
@@ -3372,57 +3149,25 @@
             </div>
           </div>
 
-          <div class="live-cam-box">
-            <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:8px;">
-              Step 1: Capture Live Selfie / Photo at School (Required for Live Attendance)
-            </div>
-            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
-              <div>
-                <video id="teacherLiveVideo" class="live-cam-video" autoplay playsinline muted></video>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="startLiveAttendanceCamera('teacherLiveVideo','teacherLiveLocStatus')">📷 Start Live Camera</button>
-                  <button type="button" class="btn btn-accent btn-sm" onclick="captureLivePhotoFromVideo('teacherLiveVideo','teacherCapturedImg','teacher','teacherLiveLocStatus')">📸 Capture Live Photo</button>
-                  <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-                    📱 Take / Upload Live Photo
-                    <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handleFallbackLivePhotoFile(this,'teacherCapturedImg','teacher','teacherLiveLocStatus')" />
-                  </label>
-                </div>
-              </div>
-              <div style="text-align:center;">
-                <div style="font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px;">Captured Live Photo</div>
-                <img id="teacherCapturedImg" src="${capturedLiveAttendancePhoto || ""}" class="live-cam-preview" style="display:${capturedLiveAttendancePhoto ? "block" : "none"};" alt="Captured Live Photo" />
-                ${!capturedLiveAttendancePhoto ? `<div style="width:120px;height:120px;border:2px dashed #94a3b8;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;padding:6px;">No photo captured yet</div>` : ""}
-              </div>
-            </div>
-          </div>
-
-          <div style="font-weight:700;font-size:13px;color:#1e3a8a;margin-bottom:8px;">
-            Step 2: Submit Live Attendance with Photo &amp; GPS Location
-          </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <button type="button" class="btn btn-accent" onclick="markTeacherLiveLocationAttendance('Present (Check-In)')">✅ Mark Live Check-In with Photo &amp; Send to Admin</button>
-            <button type="button" class="btn btn-primary" onclick="markTeacherLiveLocationAttendance('Check-Out')">🏁 Mark Live Check-Out with Photo &amp; Send to Admin</button>
+            <button type="button" class="btn btn-accent" onclick="markTeacherLiveLocationAttendance('Present (Check-In)')">✅ Mark Live School Check-In &amp; Send to Admin</button>
+            <button type="button" class="btn btn-primary" onclick="markTeacherLiveLocationAttendance('Check-Out')">🏁 Mark Live School Check-Out &amp; Send to Admin</button>
           </div>
 
-          <div id="teacherLiveLocStatus" style="font-size:12.5px;font-weight:600;color:#0f766e;margin-bottom:10px;"></div>
+          <div id="teacherLiveLocStatus" style="font-size:12px;color:#0f766e;margin-bottom:8px;"></div>
 
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Live Photo</th><th>Date &amp; Time</th><th>Teacher / Staff</th><th>Attendance Type</th><th>Live Location Status</th><th>GPS &amp; Map</th><th>Admin Status</th>
+                  <th>Date &amp; Time</th><th>Teacher</th><th>Attendance Type</th><th>Live Location Status</th><th>GPS &amp; Map</th><th>Admin Status</th>
                 </tr>
               </thead>
               <tbody>
                 ${teacherLogs.length ? teacherLogs.map(l => `
                   <tr>
-                    <td>
-                      ${l.livePhoto
-                        ? `<img src="${l.livePhoto}" class="att-selfie-thumb" onclick="openAttendancePhotoModal('${l.id}')" title="Click to view full photo" alt="${l.teacherName}" />`
-                        : `<span style="font-size:11px;color:#94a3b8;">No Photo</span>`}
-                    </td>
                     <td><strong>${l.date}</strong><br><span style="font-size:12px;font-weight:600;color:#1e3a8a;">${l.time}</span></td>
-                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">${l.staffRole || "Teacher"} • Class: ${l.assignedClass || "-"}</span></td>
+                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">Class: ${l.assignedClass || "-"} • ${l.enteredBy || "Teacher"}</span></td>
                     <td><span class="badge ${String(l.punchType).includes("Present")||String(l.punchType).includes("Check-In")?"b-green":"b-blue"}">${l.punchType}</span></td>
                     <td style="font-size:12px;">
                       <span class="badge ${String(l.locationStatus).includes("Inside")||String(l.locationStatus).includes("Verified")?"b-green":"b-amber"}">${l.locationStatus}</span><br/>
@@ -3433,55 +3178,37 @@
                       <a class="btn btn-outline btn-sm" style="margin-top:4px;" href="${l.mapUrl || `https://www.google.com/maps?q=${l.latitude},${l.longitude}`}" target="_blank" rel="noopener">🗺 Open Map</a>
                     </td>
                     <td><span class="badge b-green">Sent to Admin ✓</span></td>
-                  </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No live photo attendance recorded yet. Capture your live photo above and click Check-In.</td></tr>`}
+                  </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#64748b;">No live self-attendance recorded yet. Click Check-In above to send your live school attendance to Admin.</td></tr>`}
               </tbody>
             </table>
           </div>
         </div>` : ""}
 
         ${isAdmin ? `
-        <div class="card" style="border-left:5px solid #1e3a8a;">
+        <div class="card">
           <div class="card-hdr">
             <div>
-              <h3>📸 Teachers &amp; Staff Live Attendance with Photo (Admin Entry &amp; Live Log)</h3>
+              <h3>📍 Staff Attendance Entry (Admin Controlled • School Location + Current Date &amp; Time)</h3>
               <p style="font-size:12px;color:#64748b;">
                 <strong>School Location:</strong> ${state.school.place} • <strong>GPS:</strong> ${state.school.latitude}, ${state.school.longitude} (Radius: ${state.school.allowedRadiusMeters || 250}m)
               </p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <span class="badge b-blue">📅 ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
+              <span class="badge b-blue">📅 Current Date &amp; Time: ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
               <button type="button" class="btn btn-outline btn-sm" onclick="setSchoolCampusCoordinatesFromGPS()">📌 Set Current GPS</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="exportTeachersStaffAttendanceExcel()">📥 Staff Attendance Excel</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="printTeachersStaffAttendancePDF()">📄 Staff Attendance PDF</button>
             </div>
           </div>
 
-          <div style="background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">
-            <div class="grid-2" style="align-items:start;">
-              <div>
-                <div class="fg">
-                  <label>Select Teacher / Staff Member *</label>
-                  <select id="adminStaffAttSelect">
-                    ${(state.staffList || []).map(st => `<option value="${st.id}">${st.name} (${st.role || "Staff"} • ${st.assignedClass || "-"})</option>`).join("")}
-                  </select>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="startLiveAttendanceCamera('adminStaffLiveVideo','teacherLiveLocStatus')">📷 Open Live Camera</button>
-                  <button type="button" class="btn btn-accent btn-sm" onclick="captureLivePhotoFromVideo('adminStaffLiveVideo','adminStaffCapturedImg','admin','teacherLiveLocStatus')">📸 Capture Staff Photo</button>
-                  <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-                    📱 Take / Upload Photo
-                    <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handleFallbackLivePhotoFile(this,'adminStaffCapturedImg','admin','teacherLiveLocStatus')" />
-                  </label>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-accent btn-sm" onclick="markStaffAttendanceByAdmin('Present (Check-In)')">✅ Mark Present with Photo</button>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="markStaffAttendanceByAdmin('Check-Out')">🏁 Mark Check-Out with Photo</button>
-                </div>
-              </div>
-              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <video id="adminStaffLiveVideo" class="live-cam-video" style="max-width:220px;height:155px;" autoplay playsinline muted></video>
-                <img id="adminStaffCapturedImg" src="${adminStaffAttendancePhoto || ""}" class="live-cam-preview" style="width:110px;height:110px;display:${adminStaffAttendancePhoto ? "block" : "none"};" alt="Staff Live Photo" />
-              </div>
+          <div class="toolbar" style="background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Select Staff Member (Admin Control)</label>
+              <select id="adminStaffAttSelect">
+                ${(state.staffList || []).map(st => `<option value="${st.id}">${st.name} (${st.role || "Staff"} • ${st.assignedClass || "-"})</option>`).join("")}
+              </select>
+            </div>
+            <div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-accent btn-sm" onclick="markStaffAttendanceByAdmin('Present (Check-In)')">✅ Mark Present (School Location + Date/Time)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="markStaffAttendanceByAdmin('Check-Out')">🏁 Mark Check-Out (School Location + Date/Time)</button>
             </div>
           </div>
 
@@ -3493,29 +3220,25 @@
             <div class="fg" style="margin-bottom:0;display:flex;align-items:flex-end;"><button type="submit" class="btn btn-outline btn-sm">💾 Save Location</button></div>
           </form>
 
-          <div id="teacherLiveLocStatus" style="font-size:12px;font-weight:600;color:#0f766e;margin-bottom:8px;"></div>
+          <div id="teacherLiveLocStatus" style="font-size:12px;color:#0f766e;margin-bottom:8px;"></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Live Photo</th><th>Date &amp; Time</th><th>Teacher / Staff Name</th><th>Attendance Status</th><th>School Location</th><th>GPS &amp; Map</th><th>Action</th>
+                  <th>Date &amp; Time</th><th>Staff Name</th><th>Attendance Status</th><th>School Location</th><th>GPS Coordinates</th><th>Map</th><th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 ${teacherLogs.length ? teacherLogs.map(l => `
                   <tr>
-                    <td>
-                      ${l.livePhoto
-                        ? `<img src="${l.livePhoto}" class="att-selfie-thumb" onclick="openAttendancePhotoModal('${l.id}')" title="Click to view full photo" alt="${l.teacherName}" /><button type="button" class="btn btn-outline btn-sm" style="margin-top:4px;padding:2px 6px;font-size:10.5px;" onclick="openAttendancePhotoModal('${l.id}')">👁 View</button>`
-                        : `<span style="font-size:11px;color:#94a3b8;">No Photo</span>`}
-                    </td>
                     <td><strong>${l.date}</strong><br><span style="font-size:12px;font-weight:600;color:#1e3a8a;">${l.time}</span></td>
-                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">${l.staffRole || "Staff"} • Class: ${l.assignedClass || "-"}<br>Source: <strong>${l.enteredBy || "Admin"}</strong></span>${l.sentToAdmin ? `<br><span class="badge b-green" style="margin-top:3px;">Live Photo Received ✓</span>` : ""}</td>
+                    <td><strong>${l.teacherName}</strong><br><span style="font-size:11px;color:#64748b;">Class: ${l.assignedClass || "-"} • Source: <strong>${l.enteredBy || "Admin"}</strong></span>${l.sentToAdmin ? `<br><span class="badge b-green" style="margin-top:3px;">Received from Teacher</span>` : ""}</td>
                     <td><span class="badge ${String(l.punchType).includes("Present")||String(l.punchType).includes("Check-In")?"b-green":"b-blue"}">${l.punchType}</span></td>
-                    <td style="font-size:12px;"><strong>${l.schoolLocation || state.school.place}</strong><br><span class="badge ${String(l.locationStatus).includes("Verified")||String(l.locationStatus).includes("Inside")?"b-green":"b-amber"}">${l.locationStatus}</span></td>
-                    <td style="font-size:11.5px;">Lat: ${l.latitude}, Lng: ${l.longitude}<br><a class="btn btn-outline btn-sm" style="margin-top:4px;" href="${l.mapUrl || `https://www.google.com/maps?q=${l.latitude},${l.longitude}`}" target="_blank" rel="noopener">🗺 Map</a></td>
+                    <td style="font-size:12px;"><strong>${l.schoolLocation || state.school.place}</strong><br><span class="badge ${String(l.locationStatus).includes("Verified")||String(l.locationStatus).includes("In School")?"b-green":"b-amber"}">${l.locationStatus}</span></td>
+                    <td style="font-size:12px;">Lat: ${l.latitude}, Lng: ${l.longitude}</td>
+                    <td><a class="btn btn-outline btn-sm" href="${l.mapUrl || `https://www.google.com/maps?q=${l.latitude},${l.longitude}`}" target="_blank" rel="noopener">🗺 View Map</a></td>
                     <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteTeacherAttendanceLog('${l.id}')">🗑</button></td>
-                  </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No teacher / staff live photo attendance entries yet.</td></tr>`}
+                  </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No staff attendance entries yet. Admin can mark staff attendance with current date, time &amp; school location above.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -5608,14 +5331,6 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.feeTransactions), "Fees_Transactions");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.incomeRecords.map(x => ({ id:x.id, category:x.category, title:x.title, party:x.party, amount:x.amount, mode:x.mode, date:x.date, billName:x.billName || "" }))), "All_Incomes");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenseRecords.map(x => ({ id:x.id, category:x.category, title:x.title, party:x.party, amount:x.amount, mode:x.mode, date:x.date, billName:x.billName || "" }))), "Expenses_Salary_Rent");
-      const staffAttRows = (state.teacherAttendanceLogs || []).map(l => ({
-        Date: l.date, Time: l.time, StaffID: l.teacherId, Name: l.teacherName,
-        Role: l.staffRole || "Teacher / Staff", Class: l.assignedClass || "-",
-        Status: l.punchType, LivePhotoAttached: l.livePhoto ? "Yes" : "No",
-        LocationStatus: l.locationStatus, Latitude: l.latitude, Longitude: l.longitude,
-        EnteredBy: l.enteredBy || "-"
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(staffAttRows), "Teachers_Staff_Attendance");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.homeworkList), "Homework");
       XLSX.writeFile(wb, "Sri_Maruthi_School_ERP_Report.xlsx");
     }

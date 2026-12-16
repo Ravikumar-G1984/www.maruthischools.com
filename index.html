@@ -431,6 +431,14 @@
     const SUBJECTS = ["English", "Kannada", "Maths", "EVS", "Hindi", "Drawing"];
     const HINDI_SUBJECT = "Hindi";
 
+    function getTodayISO() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
     function isHindiAllowedForClass(className) {
       const cls = String(className || "").toUpperCase().trim();
       return cls === "UKG";
@@ -546,6 +554,8 @@
         studentCanViewPhotos: true,
         studentCanViewVideos: true,
         studentCanViewClassVideos: true,
+        studentCanViewActivityMedia: true,
+        teacherCanUploadActivityMedia: true,
         teacherCanUploadMedia: true,
         teacherCanDeleteRecords: false,
         studentCanViewFees: true,
@@ -570,6 +580,7 @@
         showSignatures: true,
         overallRemark: "Promoted to next class. Keep practicing reading & writing daily."
       },
+      activityEventsMedia: [],
       classes: ["NURSERY", "LKG", "UKG"],
       admin: { username: "admin", password: "admin123", name: "Admin" },
       staffList: [
@@ -659,6 +670,7 @@
         }
       ],
       attendanceByDate: {},
+      attendanceMetaByDate: {},
       teacherAttendanceLogs: [],
       homeworkList: [
         {
@@ -678,7 +690,7 @@
     let state = loadLocal();
     let session = null;
     let currentTab = "dashboard";
-    let attDate = "2026-12-12";
+    let attDate = getTodayISO();
     let filterClass = "ALL";
     let studentSearchQuery = "";
     let feeStudentFilter = "ALL";
@@ -700,8 +712,8 @@
     let saveTimer = null;
 
     let staffAttReportMode = "DATE";
-    let staffAttSelectedDate = new Date().toISOString().slice(0, 10);
-    let staffAttSelectedMonth = new Date().toISOString().slice(0, 7);
+    let staffAttSelectedDate = getTodayISO();
+    let staffAttSelectedMonth = getTodayISO().slice(0, 7);
     let staffAttStaffFilter = "ALL";
 
     let teacherLivePhotoData = "";
@@ -963,7 +975,7 @@
       m.school = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.school)), (raw && raw.school) || {});
       m.school.signatures = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.school.signatures)), (raw && raw.school && raw.school.signatures) || {});
       m.adminControls = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.adminControls)), (raw && raw.adminControls) || {});
-      ["studentCanViewPhotos","studentCanViewVideos","studentCanViewClassVideos","teacherCanUploadMedia"].forEach(k => {
+      ["studentCanViewPhotos","studentCanViewVideos","studentCanViewClassVideos","studentCanViewActivityMedia","teacherCanUploadMedia","teacherCanUploadActivityMedia"].forEach(k => {
         if (raw && raw.adminControls && typeof raw.adminControls[k] === "boolean") {
           m.adminControls[k] = raw.adminControls[k];
         }
@@ -1022,6 +1034,8 @@
       if (!Array.isArray(m.classGroupVideos)) m.classGroupVideos = [];
       if (!Array.isArray(m.smsLogs)) m.smsLogs = [];
       if (!m.attendanceByDate) m.attendanceByDate = {};
+      if (!m.attendanceMetaByDate) m.attendanceMetaByDate = {};
+      if (!Array.isArray(m.activityEventsMedia)) m.activityEventsMedia = [];
       return m;
     }
 
@@ -1050,7 +1064,7 @@
           const backData = await r.json();
           if (backData && Object.keys(backData).length && backData.students) {
             state = normalizeState(backData);
-            localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+            persistLocalFast(state);
             refreshLogos();
           }
         }
@@ -1087,7 +1101,7 @@
           state.supabase = Object.assign({}, DEFAULT_SUPABASE, keepSupa, state.supabase);
           if (!state.supabase.url) state.supabase.url = keepSupa.url;
           if (!state.supabase.anonKey) state.supabase.anonKey = keepSupa.anonKey;
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+          persistLocalFast(state);
           refreshLogos();
           setBadge("Cloud Synced ✓", "b-green");
           if (session) render();
@@ -1104,7 +1118,7 @@
     }
 
     async function pushToCloudNow() {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      persistLocalFast(state);
       try {
         await fetch("/api/erp-state", {
           method: "POST",
@@ -1140,7 +1154,7 @@
     }
 
     function autoSave() {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      persistLocalFast(state);
       setBadge("Saving...", "b-amber");
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
@@ -1201,10 +1215,9 @@
       }
     }
 
-    async function handleSinglePanelLogin(e) {
+    function handleSinglePanelLogin(e) {
       e.preventDefault();
       const role = document.getElementById("selectedLoginRole").value || "admin";
-      await syncFromCloud(false);
       const u = document.getElementById("singleUserInput").value.trim();
       const p = document.getElementById("singlePassInput").value.trim();
       const err = document.getElementById("singleLoginErr");
@@ -1251,12 +1264,14 @@
         }
       }
 
+      attDate = getTodayISO();
       document.getElementById("loginOverlay").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("roleBadge").textContent = `${session.name} (${session.role.toUpperCase()})`;
       const allowedTabs = getAllowedTabsForCurrentRole();
       const firstTab = (session.role === "student" && allowedTabs.some(t => t.id === "examresult")) ? "examresult" : (allowedTabs.some(t => t.id === "dashboard") ? "dashboard" : allowedTabs[0].id);
       switchTab(firstTab);
+      setTimeout(() => { syncFromCloud(false).catch(() => {}); }, 80);
     }
 
     function logout() {
@@ -1334,11 +1349,17 @@
     function getStudentAttStats(stu) {
       const total = Number(stu.totalDays || 140);
       let present = Number(stu.presentDays || 0);
-      Object.values(state.attendanceByDate || {}).forEach(dayMap => {
-        if (dayMap && dayMap[stu.id] === "Present") present += 1;
+      const loggedDates = Object.keys(state.attendanceByDate || {});
+      let loggedPresent = 0;
+      let loggedAbsent = 0;
+      loggedDates.forEach(d => {
+        const dayMap = state.attendanceByDate[d];
+        if (dayMap && dayMap[stu.id] === "Present") loggedPresent += 1;
+        if (dayMap && dayMap[stu.id] === "Absent") loggedAbsent += 1;
       });
-      const pct = total > 0 ? Math.min(100, ((present / total) * 100)).toFixed(1) : "0.0";
-      return { present, total, pct };
+      const effectivePresent = Math.max(0, present + loggedPresent);
+      const pct = total > 0 ? Math.min(100, ((effectivePresent / total) * 100)).toFixed(1) : "0.0";
+      return { present: effectivePresent, total, pct, loggedPresent, loggedAbsent };
     }
 
     function getClassOptions() {
@@ -1379,157 +1400,6 @@
         return all.filter(s => String(s.className || "").toUpperCase().trim() === assigned);
       }
       return all;
-    }
-
-    function addSchoolClass(e) {
-      e.preventDefault();
-      if (!session || session.role !== "admin") {
-        alert("Only Admin can add classes.");
-        return;
-      }
-      const fd = new FormData(e.target);
-      const clsName = String(fd.get("className") || "").toUpperCase().trim();
-      if (!clsName) return;
-      const current = getClassOptions();
-      if (current.includes(clsName)) {
-        alert(`${clsName} class already exists!`);
-        return;
-      }
-      state.classes = [...current, clsName];
-      autoSave();
-      render();
-      alert(`${clsName} class added!`);
-    }
-
-    function openEditSchoolClassModal(clsName) {
-      if (!session || session.role !== "admin") return;
-      const target = String(clsName || "").toUpperCase().trim();
-      document.getElementById("modalTitle").textContent = `Update Class — ${target}`;
-      document.getElementById("modalBody").innerHTML = `
-        <form onsubmit="saveEditedSchoolClass(event, '${target}')" class="form-grid">
-          <div class="fg full">
-            <label>New Class Name *</label>
-            <input name="newClassName" value="${target}" required />
-          </div>
-          <div class="full" style="display:flex;gap:8px;justify-content:flex-end;">
-            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
-            <button type="submit" class="btn btn-primary">💾 Update Class</button>
-          </div>
-        </form>`;
-      document.getElementById("modalBackdrop").classList.add("open");
-    }
-
-    function saveEditedSchoolClass(e, oldClsName) {
-      e.preventDefault();
-      if (!session || session.role !== "admin") return;
-      const fd = new FormData(e.target);
-      const newCls = String(fd.get("newClassName") || "").toUpperCase().trim();
-      if (!newCls) return;
-      const current = getClassOptions();
-      if (newCls !== oldClsName && current.includes(newCls)) {
-        alert(`${newCls} already exists!`);
-        return;
-      }
-      state.classes = current.map(c => c === oldClsName ? newCls : c);
-      state.students = (state.students || []).map(s =>
-        String(s.className || "").toUpperCase().trim() === oldClsName
-          ? Object.assign({}, s, { className: newCls })
-          : s
-      );
-      state.staffList = (state.staffList || []).map(st =>
-        String(st.assignedClass || "").toUpperCase().trim() === oldClsName
-          ? Object.assign({}, st, { assignedClass: newCls })
-          : st
-      );
-      if (filterClass === oldClsName) filterClass = newCls;
-      closeModal();
-      autoSave();
-      render();
-      alert(`Class updated to ${newCls}!`);
-    }
-
-    function deleteSchoolClass(clsName) {
-      if (!session || session.role !== "admin") {
-        alert("Only Admin can delete classes.");
-        return;
-      }
-      const target = String(clsName || "").toUpperCase().trim();
-      const current = getClassOptions();
-      if (current.length <= 1) {
-        alert("At least one class must remain in the school.");
-        return;
-      }
-      const stuCount = (state.students || []).filter(
-        s => String(s.className || "").toUpperCase().trim() === target
-      ).length;
-      const msg = stuCount > 0
-        ? `${target} class has ${stuCount} student(s). Delete ${target} from the class list?`
-        : `Delete ${target} class?`;
-      if (!confirm(msg)) return;
-      state.classes = current.filter(c => c !== target);
-      if (filterClass === target) filterClass = "ALL";
-      autoSave();
-      render();
-    }
-
-    function viewClassManager() {
-      if (!session || session.role !== "admin") {
-        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Only Admin can Add, Update, or Delete Classes.</p></div>`;
-      }
-      const classes = getClassOptions();
-      return `
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-hdr"><h3>🏫 Add New Class</h3></div>
-            <form onsubmit="addSchoolClass(event)" class="form-grid">
-              <div class="fg full">
-                <label>Class Name *</label>
-                <input name="className" placeholder="e.g. PRE-KG, LKG-A, UKG-B" required />
-              </div>
-              <div class="full">
-                <button type="submit" class="btn btn-primary" style="width:100%;">➕ Add Class &amp; Sync</button>
-              </div>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="card-hdr"><h3>Manage Classes — Add / Update / Delete (${classes.length})</h3></div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Class Name</th>
-                    <th>Students Count</th>
-                    <th>Assigned Teachers</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${classes.map(cls => {
-                    const stuCount = (state.students || []).filter(
-                      s => String(s.className || "").toUpperCase().trim() === cls
-                    ).length;
-                    const teachers = (state.staffList || [])
-                      .filter(st => {
-                        const ac = String(st.assignedClass || "").toUpperCase().trim();
-                        return ac === cls || ac === "ALL";
-                      })
-                      .map(st => st.name);
-                    return `<tr>
-                      <td><span class="badge b-blue">${cls}</span></td>
-                      <td><strong>${stuCount}</strong></td>
-                      <td>${teachers.length ? teachers.join(", ") : "-"}</td>
-                      <td style="white-space:nowrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="openEditSchoolClassModal('${cls}')">✏️ Update</button>
-                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteSchoolClass('${cls}')">🗑 Delete</button>
-                      </td>
-                    </tr>`;
-                  }).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>`;
     }
 
     function render() {
@@ -1813,6 +1683,23 @@
                 <div style="font-size:11.5px;color:#64748b;">Show/hide fee amounts to students</div>
               </div>
               <input type="checkbox" ${state.adminControls.studentCanViewFees ? "checked" : ""} onchange="toggleFeaturePermission('studentCanViewFees', this.checked)" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:600;font-size:13px;">Student View Activity &amp; Events Media</div>
+                <div style="font-size:11.5px;color:#64748b;">Show/hide school Activity &amp; Events photos/videos in Student login</div>
+              </div>
+              <input type="checkbox" ${state.adminControls.studentCanViewActivityMedia !== false ? "checked" : ""} onchange="toggleFeaturePermission('studentCanViewActivityMedia', this.checked)" />
+            </div>
+            <div class="switch-row">
+              <div>
+                <div style="font-weight:600;font-size:13px;">Teacher Upload Activity &amp; Events Media</div>
+                <div style="font-size:11.5px;color:#64748b;">Allow/lock Activity &amp; Events photo/video uploads for Teachers</div>
+              </div>
+              <input type="checkbox" ${state.adminControls.teacherCanUploadActivityMedia !== false ? "checked" : ""} onchange="toggleFeaturePermission('teacherCanUploadActivityMedia', this.checked)" />
             </div>
           </div>
 
@@ -2189,7 +2076,7 @@
         password: (fd.get("password") || (existing && existing.password) || id).trim(),
         rollNo: (fd.get("rollNo") || id).trim(),
         admissionNo: (fd.get("admissionNo") || ("ADM-" + Date.now().toString().slice(-4))).trim(),
-        admissionDate: fd.get("admissionDate") || "2026-12-12",
+        admissionDate: fd.get("admissionDate") || getTodayISO(),
         name: (fd.get("name") || "").trim(),
         fatherName: (fd.get("fatherName") || "").trim(),
         gender: fd.get("gender") || "Female",
@@ -2232,7 +2119,7 @@
           </div>
           <div class="fg"><label>Roll No</label><input name="rollNo" value="${stu.rollNo || ""}" /></div>
           <div class="fg"><label>Admission No</label><input name="admissionNo" value="${stu.admissionNo || ""}" /></div>
-          <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="${stu.admissionDate || "2026-12-12"}" /></div>
+          <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="${stu.admissionDate || getTodayISO()}" /></div>
           <div class="fg"><label>Student Name *</label><input name="name" value="${stu.name}" required /></div>
           <div class="fg"><label>Father / Guardian Name</label><input name="fatherName" value="${stu.fatherName || ""}" /></div>
           <div class="fg">
@@ -2431,7 +2318,7 @@
 
     function applyExcelFeesBulkUpdate(rows, opts={}) {
       if (!Array.isArray(rows) || !rows.length) return { updatedCount: 0, txAdded: 0 };
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getTodayISO();
       const actor = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
       const isConfirmed = !(session && session.role === "teacher");
       let updatedCount = 0;
@@ -2644,7 +2531,7 @@
         VanFee: Number(s.vanFee || 0),
         VanPaid: Number(s.vanPaid || 0),
         Mode: "Cash",
-        Date: new Date().toISOString().slice(0, 10)
+        Date: getTodayISO()
       }));
       const ws = XLSX.utils.json_to_sheet(sample);
       const wb = XLSX.utils.book_new();
@@ -2656,7 +2543,7 @@
       if (typeof XLSX === "undefined") return;
       const sample = [
         {
-          ID: "202690", RollNo: "90", AdmissionNo: "ADM-2026-090", AdmissionDate: "2026-12-12",
+          ID: "202690", RollNo: "90", AdmissionNo: "ADM-2026-090", AdmissionDate: getTodayISO(),
           Name: "ANANYA R", Gender: "Female", Caste: "OBC", AadharCardNo: "XXXX-XXXX-9090",
           FatherName: "Raghavendra", Class: "LKG", Phone: "9845099090",
           PresentAddress: "7th Ward, Mariyammanahalli", PermanentAddress: "7th Ward, Mariyammanahalli, Hosapete Tq",
@@ -2681,7 +2568,7 @@
               <div class="fg"><label>Student Password</label><input name="password" placeholder="Default: Student ID" /></div>
               <div class="fg"><label>Roll No</label><input name="rollNo" placeholder="e.g. 80" /></div>
               <div class="fg"><label>Admission No</label><input name="admissionNo" placeholder="ADM-2026-080" /></div>
-              <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="2026-12-12" /></div>
+              <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="${getTodayISO()}" /></div>
               <div class="fg"><label>Student Name *</label><input name="name" placeholder="Full Name" required /></div>
               <div class="fg">
                 <label>Gender *</label>
@@ -2963,10 +2850,7 @@
 
     function getCurrentDateTimeStamp() {
       const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const dd = String(now.getDate()).padStart(2, "0");
-      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const dateStr = getTodayISO();
       const timeStr = now.toLocaleTimeString("en-IN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -3268,11 +3152,57 @@
       render();
     }
 
-    function markAttendance(studentId, status) {
+    function ensureAttendanceMetaForDate(dStr) {
+      if (!state.attendanceMetaByDate) state.attendanceMetaByDate = {};
+      if (!state.attendanceMetaByDate[dStr]) state.attendanceMetaByDate[dStr] = {};
+      return state.attendanceMetaByDate[dStr];
+    }
+
+    function markAttendance(studentId, status, targetDate) {
       if (session && session.role === "student") return;
-      if (!state.attendanceByDate[attDate]) state.attendanceByDate[attDate] = {};
-      state.attendanceByDate[attDate][studentId] = status;
+      const isTeacher = session && session.role === "teacher";
+      const todayStr = getTodayISO();
+      const dKey = isTeacher ? todayStr : (targetDate || attDate || todayStr);
+
+      if (isTeacher && targetDate && targetDate !== todayStr) {
+        alert("Teacher login can only mark Current Date (" + todayStr + ") attendance. Previous dates are not allowed.");
+        return;
+      }
+
+      if (!state.attendanceByDate[dKey]) state.attendanceByDate[dKey] = {};
+      state.attendanceByDate[dKey][studentId] = status;
+
+      const metaMap = ensureAttendanceMetaForDate(dKey);
+      const { timeStr } = getCurrentDateTimeStamp();
+      metaMap[studentId] = {
+        status,
+        date: dKey,
+        time: timeStr,
+        updatedBy: session ? `${session.name} (${session.role.toUpperCase()})` : "Admin"
+      };
+
       autoSave();
+      pushToCloudNow().catch(() => {});
+      render();
+    }
+
+    function markAllClassAttendance(status) {
+      if (!session || session.role === "student") return;
+      const isTeacher = session.role === "teacher";
+      const todayStr = getTodayISO();
+      const dKey = isTeacher ? todayStr : (attDate || todayStr);
+      const list = getStudentsForCurrentRole().filter(s => filterClass === "ALL" || s.className === filterClass);
+      if (!list.length) return;
+      if (!state.attendanceByDate[dKey]) state.attendanceByDate[dKey] = {};
+      const metaMap = ensureAttendanceMetaForDate(dKey);
+      const { timeStr } = getCurrentDateTimeStamp();
+      const actor = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
+      list.forEach(s => {
+        state.attendanceByDate[dKey][s.id] = status;
+        metaMap[s.id] = { status, date: dKey, time: timeStr, updatedBy: actor };
+      });
+      autoSave();
+      pushToCloudNow().catch(() => {});
       render();
     }
 
@@ -3436,7 +3366,6 @@
       const canSeeFees = !isStudent || state.adminControls.studentCanViewFees !== false;
       const baseList = getStudentsForCurrentRole();
       const list = baseList.filter(s => filterClass === "ALL" || s.className === filterClass);
-      const dayMap = state.attendanceByDate[attDate] || {};
       const teacherLogs = (state.teacherAttendanceLogs || []).filter(l =>
         isAdmin ? true : (l.teacherName === session.name || l.teacherId === session.staffId)
       );
@@ -3453,7 +3382,7 @@
               </p>
             </div>
             <div style="text-align:right;">
-              <span class="badge b-blue">📅 ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
+              <span id="liveDateTimeBadge" class="badge b-blue">📅 ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
             </div>
           </div>
 
@@ -3526,7 +3455,7 @@
               </p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <span class="badge b-blue">📅 Current Date &amp; Time: ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
+              <span id="liveDateTimeBadge" class="badge b-blue">📅 ${getCurrentDateTimeStamp().dateStr} • ${getCurrentDateTimeStamp().timeStr}</span>
               <button type="button" class="btn btn-outline btn-sm" onclick="setSchoolCampusCoordinatesFromGPS()">📌 Set Current GPS</button>
             </div>
           </div>
@@ -3577,20 +3506,105 @@
           </div>
         </div>` : ""}
 
-        ${renderStaffGpsPhotoAttendanceReportSection()}
+        ${!isStudent ? renderStaffGpsPhotoAttendanceReportSection() : ""}
 
+        ${(() => {
+          const currentToday = getTodayISO();
+          const activeAttDate = isTeacher ? currentToday : (attDate || currentToday);
+          const activeDayMap = state.attendanceByDate[activeAttDate] || {};
+          const activeMetaMap = (state.attendanceMetaByDate && state.attendanceMetaByDate[activeAttDate]) || {};
+
+          const allDatesSorted = Object.keys(state.attendanceByDate || {}).sort((a, b) => b.localeCompare(a));
+          if (!allDatesSorted.includes(currentToday)) {
+            allDatesSorted.unshift(currentToday);
+          }
+
+          const dateWiseRows = [];
+          allDatesSorted.forEach(dStr => {
+            const dObj = state.attendanceByDate[dStr] || {};
+            const mObj = (state.attendanceMetaByDate && state.attendanceMetaByDate[dStr]) || {};
+            baseList.forEach(stu => {
+              if (filterClass !== "ALL" && !isStudent && stu.className !== filterClass) return;
+              const explicitStatus = dObj[stu.id];
+              if (explicitStatus || dStr === currentToday) {
+                const statusVal = explicitStatus || "Present";
+                const metaInfo = mObj[stu.id] || {};
+                dateWiseRows.push({
+                  date: dStr,
+                  time: metaInfo.time || (dStr === currentToday ? getCurrentDateTimeStamp().timeStr : "Recorded"),
+                  studentId: stu.id,
+                  rollNo: stu.rollNo || stu.id,
+                  studentName: stu.name,
+                  className: stu.className,
+                  status: statusVal,
+                  updatedBy: metaInfo.updatedBy || (isTeacher ? session.name : "System / Admin")
+                });
+              }
+            });
+          });
+
+          const dateWiseTableHtml = `
+            <div style="margin-top:16px;">
+              <div class="card-hdr" style="margin-bottom:8px;">
+                <div>
+                  <h4 style="color:#1e3a8a;">📅 Date-Wise Attendance Entry Log</h4>
+                  <p style="font-size:11.5px;color:#64748b;">Date-wise attendance entries (Current Date: <strong>${currentToday}</strong>).</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Time</th>
+                      ${!isStudent ? `<th>Roll</th><th>Student Name</th><th>Class</th>` : `<th>Class</th>`}
+                      <th>Attendance Status</th>
+                      <th>Recorded By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${dateWiseRows.length ? dateWiseRows.map(r => `
+                      <tr>
+                        <td><strong>${r.date}</strong> ${r.date === currentToday ? `<span class="badge b-blue">TODAY</span>` : ""}</td>
+                        <td style="font-size:12px;color:#475569;">${r.time}</td>
+                        ${!isStudent ? `<td>${r.rollNo}</td><td><strong>${r.studentName}</strong></td><td>${r.className}</td>` : `<td>${r.className}</td>`}
+                        <td><span class="badge ${r.status === "Present" ? "b-green" : "b-red"}">${r.status}</span></td>
+                        <td style="font-size:11.5px;color:#64748b;">${r.updatedBy}</td>
+                      </tr>
+                    `).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No date-wise attendance entries recorded yet.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>`;
+
+          return `
         <div class="card">
           <div class="card-hdr">
-            <h3>Student Attendance &amp; Student Report</h3>
-            <div style="display:flex;gap:8px;">
-              <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Report Excel</button>
+            <div>
+              <h3>Student Attendance &amp; Date-Wise Entry</h3>
+              <p style="font-size:12px;color:#64748b;">
+                Current Date: <strong style="color:#1e3a8a;">${currentToday}</strong> • Auto-updates automatically with current date
+                ${isTeacher ? ` • <span class="badge b-green">Teacher Mode: Current Date Only (Previous Dates Hidden)</span>` : ""}
+                ${isAdmin ? ` • <span class="badge b-blue">Admin Control Enabled</span>` : ""}
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${!isStudent ? `<button class="btn btn-accent btn-sm" onclick="markAllClassAttendance('Present')">✓ All Present (${activeAttDate})</button>` : ""}
+              ${!isStudent ? `<button class="btn btn-danger btn-sm" onclick="markAllClassAttendance('Absent')">✕ All Absent (${activeAttDate})</button>` : ""}
+              <button class="btn btn-outline btn-sm" onclick="exportAllExcel()">📥 Report Excel</button>
               <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF()">📄 Income &amp; Expense PDF</button>
             </div>
           </div>
           <div class="toolbar">
             <div>
-              <label style="font-size:12px;font-weight:600;">Attendance Date</label>
-              <input type="date" value="${attDate}" onchange="attDate=this.value;render();" />
+              <label style="font-size:12px;font-weight:600;">${isTeacher ? "Current Date (Auto-Updated • Previous Dates Not Shown)" : "Attendance Date (Admin Control)"}</label>
+              ${isTeacher
+                ? `<input type="date" value="${currentToday}" min="${currentToday}" max="${currentToday}" readonly disabled style="background:#f1f5f9;font-weight:700;color:#1e3a8a;" />`
+                : `<div style="display:flex;gap:6px;align-items:center;">
+                    <input type="date" value="${activeAttDate}" onchange="attDate=this.value;render();" />
+                    ${activeAttDate !== currentToday ? `<button type="button" class="btn btn-outline btn-sm" onclick="attDate='${currentToday}';render();">Today (${currentToday})</button>` : ""}
+                   </div>`
+              }
             </div>
             ${!isStudent ? `
             <div>
@@ -3606,12 +3620,13 @@
               <thead>
                 <tr>
                   <th>Photo</th><th>Roll</th><th>Student Name</th><th>Class</th>
-                  <th>Today (${attDate})</th>${!isStudent ? `<th>Mark</th>` : ""}<th>Overall Attendance</th><th>School &amp; Van Fees</th>
+                  <th>Date (${activeAttDate})</th>${!isStudent ? `<th>Mark (${activeAttDate})</th>` : ""}<th>Overall Attendance</th><th>School &amp; Van Fees</th>
                 </tr>
               </thead>
               <tbody>
                 ${list.map(s => {
-                  const st = dayMap[s.id] || "Present";
+                  const st = activeDayMap[s.id] || "Present";
+                  const mRec = activeMetaMap[s.id];
                   const att = getStudentAttStats(s);
                   const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
                   const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
@@ -3620,10 +3635,13 @@
                     <td>${s.rollNo || s.id}</td>
                     <td><strong>${s.name}</strong></td>
                     <td>${s.className}</td>
-                    <td><span class="badge ${st==="Present"?"b-green":"b-red"}">${st}</span></td>
+                    <td>
+                      <span class="badge ${st==="Present"?"b-green":"b-red"}">${st}</span>
+                      ${mRec && mRec.time ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">${mRec.time}</div>` : ""}
+                    </td>
                     ${!isStudent ? `<td>
-                      <button class="btn btn-accent btn-sm" onclick="markAttendance('${s.id}','Present')">P</button>
-                      <button class="btn btn-danger btn-sm" onclick="markAttendance('${s.id}','Absent')">A</button>
+                      <button class="btn btn-accent btn-sm" onclick="markAttendance('${s.id}','Present','${activeAttDate}')">P</button>
+                      <button class="btn btn-danger btn-sm" onclick="markAttendance('${s.id}','Absent','${activeAttDate}')">A</button>
                     </td>` : ""}
                     <td><strong>${att.present}/${att.total}</strong> (${att.pct}%)</td>
                     <td>
@@ -3634,7 +3652,175 @@
               </tbody>
             </table>
           </div>
+          ${dateWiseTableHtml}
         </div>`;
+        })()}`;
+    }
+
+    const ERP_IDB_NAME = "SriMaruthiPermanentDB";
+    const ERP_IDB_STORE = "state_store";
+
+    function saveStateIndexedDB(obj) {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(false);
+          const req = indexedDB.open(ERP_IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(ERP_IDB_STORE)) {
+              req.result.createObjectStore(ERP_IDB_STORE);
+            }
+          };
+          req.onsuccess = () => {
+            const tx = req.result.transaction(ERP_IDB_STORE, "readwrite");
+            tx.objectStore(ERP_IDB_STORE).put(obj, LOCAL_KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          };
+          req.onerror = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
+    function loadStateIndexedDB() {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open(ERP_IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(ERP_IDB_STORE)) {
+              req.result.createObjectStore(ERP_IDB_STORE);
+            }
+          };
+          req.onsuccess = () => {
+            const tx = req.result.transaction(ERP_IDB_STORE, "readonly");
+            const getReq = tx.objectStore(ERP_IDB_STORE).get(LOCAL_KEY);
+            getReq.onsuccess = () => resolve(getReq.result || null);
+            getReq.onerror = () => resolve(null);
+          };
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    function persistLocalFast(obj) {
+      saveStateIndexedDB(obj);
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(obj));
+      } catch (_) {
+        try {
+          const compact = Object.assign({}, obj, {
+            activityEventsMedia: [],
+            studentPhotos: [],
+            studentVideos: [],
+            classGroupVideos: []
+          });
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(compact));
+        } catch (__) {}
+      }
+    }
+
+    loadStateIndexedDB().then(saved => {
+      if (saved && saved.students) {
+        state = normalizeState(saved);
+        refreshLogos();
+        if (session) render();
+      }
+    });
+
+    let pendingActivityMediaSrc = "";
+    let pendingActivityMediaType = "photo";
+    let activityUploadBanner = "";
+
+    function canUploadActivityEventMedia() {
+      if (!session) return false;
+      if (session.role === "admin") return true;
+      if (session.role === "teacher") return state.adminControls.teacherCanUploadActivityMedia !== false;
+      return false;
+    }
+
+    function handlePendingActivityEventFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const isVid = file.type && file.type.startsWith("video/");
+      pendingActivityMediaType = isVid ? "video" : "photo";
+      const typeSelect = document.getElementById("activityMediaTypeSelect");
+      if (typeSelect) typeSelect.value = pendingActivityMediaType;
+      readMediaDataUrl(file, isVid, dataUrl => {
+        pendingActivityMediaSrc = dataUrl;
+      });
+    }
+
+    async function addActivityEventMediaRecord(e) {
+      e.preventDefault();
+      if (!canUploadActivityEventMedia()) {
+        alert("Activity & Events upload is currently locked by Admin.");
+        return;
+      }
+      const fd = new FormData(e.target);
+      const title = (fd.get("title") || "School Activity & Event").trim();
+      const eventDate = fd.get("eventDate") || getTodayISO();
+      const mediaType = fd.get("mediaType") || pendingActivityMediaType || "photo";
+      const urlVal = (fd.get("mediaUrl") || "").trim();
+      let src = pendingActivityMediaSrc || urlVal;
+      if (!src) {
+        alert("Please select a photo/video file or enter a media URL.");
+        return;
+      }
+
+      if (src.startsWith("data:")) {
+        try {
+          const r = await fetch("/api/upload-media", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fileName: title, dataUrl: src })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            if (j && j.url) src = j.url;
+          }
+        } catch (_) {}
+      }
+
+      state.activityEventsMedia = state.activityEventsMedia || [];
+      state.activityEventsMedia.unshift({
+        id: "EVT-" + Date.now().toString().slice(-6),
+        title,
+        eventDate,
+        mediaType,
+        src,
+        visibleToStudents: true,
+        uploadedBy: `${session.name} (${session.role.toUpperCase()})`
+      });
+
+      pendingActivityMediaSrc = "";
+      activityUploadBanner = `✅ Successfully uploaded & permanently saved "${title}" (${mediaType.toUpperCase()}) for ${eventDate}!`;
+      persistLocalFast(state);
+      try {
+        await pushToCloudNow();
+      } catch (_) {}
+      render();
+      alert("Uploaded successfully! Activity & Events media is permanently saved.");
+    }
+
+    function toggleActivityEventStudentVisibility(id) {
+      if (!session || session.role !== "admin") return;
+      state.activityEventsMedia = (state.activityEventsMedia || []).map(m =>
+        m.id === id ? Object.assign({}, m, { visibleToStudents: m.visibleToStudents === false }) : m
+      );
+      autoSave();
+      render();
+    }
+
+    function deleteActivityEventRecord(id) {
+      if (!session || session.role !== "admin") return;
+      if (!confirm("Delete this Activity & Events item permanently?")) return;
+      state.activityEventsMedia = (state.activityEventsMedia || []).filter(m => m.id !== id);
+      autoSave();
+      render();
     }
 
     let pendingStudentPhotoData = "";
@@ -3692,7 +3878,7 @@
         className: stu ? stu.className : "",
         caption,
         src,
-        date: new Date().toISOString().slice(0, 10),
+        date: getTodayISO(),
         uploadedBy: session ? session.name : "Admin"
       });
       pendingStudentPhotoData = "";
@@ -3718,7 +3904,7 @@
         className: stu ? stu.className : "",
         title,
         src,
-        date: new Date().toISOString().slice(0, 10),
+        date: getTodayISO(),
         uploadedBy: session ? session.name : "Admin"
       });
       pendingStudentVideoData = "";
@@ -3747,7 +3933,7 @@
           targetClass,
           title,
           src,
-          date: new Date().toISOString().slice(0, 10),
+          date: getTodayISO(),
           sentBy: session ? session.name : "Admin",
           sentOneTimeToCount: recipientIds.length,
           recipientIds
@@ -3782,12 +3968,15 @@
       const isStudent = session && session.role === "student";
       const isAdmin = session && session.role === "admin";
       const canUpload = canUploadMediaNow();
+      const canUploadEvents = canUploadActivityEventMedia();
 
       if (isStudent) {
         const stu = state.students.find(s => s.id === session.studentId) || state.students[0];
         const showPhotos = state.adminControls.studentCanViewPhotos !== false;
         const showIndivVid = state.adminControls.studentCanViewVideos !== false;
         const showGrpVid = state.adminControls.studentCanViewClassVideos !== false;
+        const showEvents = state.adminControls.studentCanViewActivityMedia !== false;
+        const myEvents = showEvents ? (state.activityEventsMedia || []).filter(ev => ev.visibleToStudents !== false) : [];
 
         const myPhotos = showPhotos ? state.studentPhotos.filter(p => p.studentId === stu.id) : [];
         const myVideos = showIndivVid ? state.studentVideos.filter(v => v.studentId === stu.id) : [];
@@ -3832,18 +4021,107 @@
 
             ${showGrpVid ? `
             <h4 style="margin-bottom:10px;color:#b45309;">Class Group Videos Sent to All Students (${myGroupVideos.length})</h4>
-            ${myGroupVideos.length ? `<div class="grid-2">
+            ${myGroupVideos.length ? `<div class="grid-2" style="margin-bottom:18px;">
               ${myGroupVideos.map(gv => `
                 <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:#fffbeb;">
                   ${renderVideoPlayerTag(gv.src, gv.title)}
                   <div style="font-weight:700;font-size:13px;margin-top:8px;">${gv.title} <span class="badge b-amber">${gv.targetClass}</span></div>
                   <div style="font-size:11px;color:#64748b;">Sent on ${gv.date} • One-time broadcast to ${gv.sentOneTimeToCount || "all"} students</div>
                 </div>`).join("")}
-            </div>` : `<p style="font-size:12.5px;color:#64748b;">No class group videos sent yet.</p>`}` : `<p style="font-size:12.5px;color:#dc2626;">Class group videos are hidden by Admin.</p>`}
+            </div>` : `<p style="font-size:12.5px;color:#64748b;margin-bottom:16px;">No class group videos sent yet.</p>`}` : `<p style="font-size:12.5px;color:#dc2626;margin-bottom:14px;">Class group videos are hidden by Admin.</p>`}
+
+            ${showEvents ? `
+            <h4 style="margin-bottom:10px;color:#1d4ed8;">🎉 Activity &amp; Events Photos &amp; Videos (${myEvents.length})</h4>
+            ${myEvents.length ? `<div class="grid-3">
+              ${myEvents.map(ev => `
+                <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:#f0f9ff;">
+                  ${ev.mediaType === "video"
+                    ? renderVideoPlayerTag(ev.src, ev.title)
+                    : `<img src="${ev.src}" alt="${ev.title}" loading="lazy" style="width:100%;height:165px;object-fit:cover;border-radius:8px;margin-bottom:8px;" />`}
+                  <div style="font-weight:700;font-size:13px;margin-top:8px;">${ev.title}</div>
+                  <div style="font-size:11px;color:#64748b;">📅 ${ev.eventDate} • ${ev.mediaType.toUpperCase()}</div>
+                </div>`).join("")}
+            </div>` : `<p style="font-size:12.5px;color:#64748b;">No Activity &amp; Events media published yet.</p>`}` : `<p style="font-size:12.5px;color:#dc2626;">Activity &amp; Events media is hidden by Admin.</p>`}
           </div>`;
       }
 
+      const activityList = state.activityEventsMedia || [];
       return `
+        ${activityUploadBanner ? `
+        <div class="card" style="border-left:5px solid #16a34a;background:#f0fdf4;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:#15803d;font-size:13.5px;">${activityUploadBanner}</strong>
+            <button type="button" class="btn btn-outline btn-sm" onclick="activityUploadBanner='';render();">Dismiss</button>
+          </div>
+        </div>` : ""}
+
+        <div class="card" style="border-left:5px solid #1d4ed8;margin-bottom:16px;">
+          <div class="card-hdr">
+            <div>
+              <h3>🎉 Activity &amp; Events — Upload Photo / Video (Permanent Save + Admin Control)</h3>
+              <p style="font-size:12px;color:#64748b;">Uploaded items are stored permanently in IndexedDB + Cloud/Server and controlled via Admin Show/Hide settings.</p>
+            </div>
+            ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Controls</button>` : ""}
+          </div>
+          <form onsubmit="addActivityEventMediaRecord(event)" class="form-grid">
+            <div class="fg">
+              <label>Activity / Event Title *</label>
+              <input name="title" placeholder="e.g. Annual Sports Day / Drawing Competition" ${canUploadEvents ? "" : "disabled"} required />
+            </div>
+            <div class="fg">
+              <label>Event Date</label>
+              <input type="date" name="eventDate" value="${getTodayISO()}" ${canUploadEvents ? "" : "disabled"} />
+            </div>
+            <div class="fg">
+              <label>Media Type</label>
+              <select id="activityMediaTypeSelect" name="mediaType" ${canUploadEvents ? "" : "disabled"}>
+                <option value="photo">Photo (Image)</option>
+                <option value="video">Video</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Select Photo or Video File</label>
+              <input type="file" accept="image/*,video/*" ${canUploadEvents ? "" : "disabled"} onchange="handlePendingActivityEventFile(this)" />
+            </div>
+            <div class="fg full">
+              <label>Or Paste Photo / Video URL</label>
+              <input name="mediaUrl" placeholder="https://..." ${canUploadEvents ? "" : "disabled"} />
+            </div>
+            <div class="full">
+              <button type="submit" class="btn btn-primary" style="width:100%;" ${canUploadEvents ? "" : "disabled"}>
+                ✅ Upload &amp; Permanently Save Activity / Event Media
+              </button>
+            </div>
+          </form>
+
+          ${activityList.length ? `
+          <div style="margin-top:16px;">
+            <h4 style="margin-bottom:10px;color:#1e3a8a;">Saved Activity &amp; Events Gallery (${activityList.length})</h4>
+            <div class="grid-3">
+              ${activityList.map(ev => {
+                const isVis = ev.visibleToStudents !== false;
+                return `
+                <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:#f8fafc;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                    <span class="badge ${ev.mediaType === "video" ? "b-amber" : "b-blue"}">${ev.mediaType.toUpperCase()}</span>
+                    <span class="badge ${isVis ? "b-green" : "b-red"}">${isVis ? "Visible to Students" : "Hidden by Admin"}</span>
+                  </div>
+                  ${ev.mediaType === "video"
+                    ? renderVideoPlayerTag(ev.src, ev.title)
+                    : `<img src="${ev.src}" alt="${ev.title}" loading="lazy" style="width:100%;height:145px;object-fit:cover;border-radius:8px;" />`}
+                  <div style="font-weight:700;font-size:13px;margin-top:8px;">${ev.title}</div>
+                  <div style="font-size:11px;color:#64748b;">📅 ${ev.eventDate} • By ${ev.uploadedBy}</div>
+                  ${isAdmin ? `
+                  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="toggleActivityEventStudentVisibility('${ev.id}')">${isVis ? "🙈 Hide from Student" : "👁 Show to Student"}</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteActivityEventRecord('${ev.id}')">🗑 Delete</button>
+                  </div>` : ""}
+                </div>`;
+              }).join("")}
+            </div>
+          </div>` : ""}
+        </div>
+
         <div class="grid-3">
           <div class="card">
             <div class="card-hdr"><h3>📸 Add Student Photo</h3></div>
@@ -4155,292 +4433,228 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">➕ Manage Exam Types</button>` : ""}
-              <button class="btn btn-accent btn-sm" onclick="autoSave();alert('Live Progress Card changes saved!');">💾 Save Now</button>
-              <button class="btn btn-primary btn-sm" onclick="printStudentProgressCard('${stu.id}')">🖨 Print Formatted A4 PDF</button>
+              <button class="btn btn-accent btn-sm" onclick="autoSave();alert('Progress Card saved & synced!');">💾 Save Now</button>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / PDF</button>
             </div>
           </div>
 
           <div class="toolbar">
+            ${!isStudent ? `
             <div>
               <label style="font-size:12px;font-weight:600;">Select Student</label>
-              <select onchange="progressStudentId=this.value;render();" ${isStudent ? "disabled" : ""}>
+              <select onchange="progressStudentId=this.value;render();">
                 ${availableStudents.map(s => `<option value="${s.id}" ${s.id===stu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
               </select>
-            </div>
+            </div>` : ""}
             ${isAdmin ? `
             <div>
-              <label style="font-size:12px;font-weight:600;">Report Title Format</label>
-              <input type="text" value="${fmt.reportTitle}" oninput="onLiveFormatChange('reportTitle', this.value, false)" />
+              <label style="font-size:12px;font-weight:600;">Card Accent Color</label>
+              <input type="color" value="${fmt.accentColor || "#1e3a8a"}" style="height:36px;padding:2px;" oninput="onLiveFormatChange('accentColor',this.value,false)" />
             </div>
             <div>
-              <label style="font-size:12px;font-weight:600;">Accent Theme Color</label>
-              <select onchange="onLiveFormatChange('accentColor', this.value, false)">
-                <option value="#1e3a8a" ${fmt.accentColor==="#1e3a8a"?"selected":""}>Royal Blue</option>
-                <option value="#0d9488" ${fmt.accentColor==="#0d9488"?"selected":""}>Teal Green</option>
-                <option value="#991b1b" ${fmt.accentColor==="#991b1b"?"selected":""}>Maroon Red</option>
-                <option value="#166534" ${fmt.accentColor==="#166534"?"selected":""}>Forest Green</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:12px;font-weight:600;">Font Size Format</label>
-              <select onchange="onLiveFormatChange('fontSizeMode', this.value, true)">
+              <label style="font-size:12px;font-weight:600;">Font Size Style</label>
+              <select onchange="onLiveFormatChange('fontSizeMode',this.value,true)">
                 <option value="compact" ${fmt.fontSizeMode==="compact"?"selected":""}>Compact</option>
-                <option value="normal" ${fmt.fontSizeMode==="normal"?"selected":""}>Normal</option>
-                <option value="large" ${fmt.fontSizeMode==="large"?"selected":""}>Large</option>
+                <option value="normal" ${fmt.fontSizeMode==="normal"?"selected":""}>Standard</option>
+                <option value="large" ${fmt.fontSizeMode==="large"?"selected":""}>Large Readable</option>
               </select>
+            </div>
+            <div style="flex:0 0 auto;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetProgressFormatDefault()">↺ Reset Format</button>
             </div>` : ""}
           </div>
 
           ${isAdmin ? `
-          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-              <strong style="font-size:12.5px;color:#1e3a8a;">🎨 Progress Card Layout &amp; Column Formatter</strong>
-              <button type="button" class="btn btn-outline btn-sm" onclick="resetProgressFormatDefault()">↺ Reset Format</button>
-            </div>
-            <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showFaCols?"checked":""} onchange="onLiveFormatChange('showFaCols',this.checked,true)" /> Show FA Exams</label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showSaCols?"checked":""} onchange="onLiveFormatChange('showSaCols',this.checked,true)" /> Show SA Exams</label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showOralCols?"checked":""} onchange="onLiveFormatChange('showOralCols',this.checked,true)" /> Show Oral Marks</label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showRemarksCol?"checked":""} onchange="onLiveFormatChange('showRemarksCol',this.checked,true)" /> Show Remarks</label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${fmt.showSignatures?"checked":""} onchange="onLiveFormatChange('showSignatures',this.checked,true)" /> Show Signatures</label>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <label class="switch-row"><span style="font-size:12px;font-weight:600;">Show FA Exam Columns</span><input type="checkbox" ${fmt.showFaCols?"checked":""} onchange="onLiveFormatChange('showFaCols',this.checked,true)" /></label>
+            <label class="switch-row"><span style="font-size:12px;font-weight:600;">Show SA Exam Columns</span><input type="checkbox" ${fmt.showSaCols?"checked":""} onchange="onLiveFormatChange('showSaCols',this.checked,true)" /></label>
+            <label class="switch-row"><span style="font-size:12px;font-weight:600;">Show Oral Marks Columns</span><input type="checkbox" ${fmt.showOralCols?"checked":""} onchange="onLiveFormatChange('showOralCols',this.checked,true)" /></label>
+            <label class="switch-row"><span style="font-size:12px;font-weight:600;">Show Teacher Remarks Column</span><input type="checkbox" ${fmt.showRemarksCol?"checked":""} onchange="onLiveFormatChange('showRemarksCol',this.checked,true)" /></label>
+            <label class="switch-row"><span style="font-size:12px;font-weight:600;">Show Signatures Block</span><input type="checkbox" ${fmt.showSignatures?"checked":""} onchange="onLiveFormatChange('showSignatures',this.checked,true)" /></label>
+            <div class="switch-row" style="padding:4px 8px;">
+              <input type="text" value="${fmt.reportTitle || "ANNUAL PROGRESS REPORT"}" style="border:none;background:transparent;font-weight:600;font-size:12px;" oninput="onLiveFormatChange('reportTitle',this.value,false)" />
             </div>
           </div>` : ""}
 
           <div id="liveProgressCardBox" class="progress-preview-card font-${fmt.fontSizeMode || "normal"}" style="--pc-color:${fmt.accentColor || "#1e3a8a"};">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid var(--pc-color);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid ${fmt.accentColor || "#1e3a8a"};padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:12px;">
-                <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:54px;height:54px;object-fit:contain;" alt="Logo" />
+                <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:52px;height:52px;object-fit:contain;" alt="Logo" />
                 <div>
-                  <div style="font-weight:700;font-size:16px;color:var(--pc-color);">${state.school.nameEn}</div>
-                  <div style="font-size:12px;color:#475569;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
-                  <div style="font-size:12px;font-weight:700;margin-top:2px;">${fmt.reportTitle} (${state.school.academicYear})</div>
+                  <h4 style="color:${fmt.accentColor || "#1e3a8a"};font-size:16px;">${state.school.nameEn}</h4>
+                  <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: <strong>${state.school.academicYear}</strong></div>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:10px;">
-                ${avatarHtml(stu.photo, stu.name, 56)}
-                <div style="text-align:right;font-size:12.5px;">
-                  <div><strong>Attendance:</strong> <span id="pcAttSummary">${att.present} / ${att.total} Days (${att.pct}%)</span></div>
-                  <div><strong>Grand Total:</strong> <strong id="pcOverallGrand" style="color:var(--pc-color);">${totalObtained} / ${maxTotal}</strong></div>
-                  <div><strong>Result:</strong> <strong id="pcOverallPctGrade">${overallPct}% • Grade ${overallGrade}</strong></div>
-                </div>
+              <div style="text-align:right;">
+                <span class="badge b-blue" style="font-size:12px;padding:5px 10px;">${fmt.reportTitle || "ANNUAL PROGRESS REPORT"}</span>
+                <div style="font-size:11.5px;color:#475569;margin-top:4px;">Student ID: <strong>${stu.id}</strong> • Roll: <strong>${stu.rollNo || stu.id}</strong></div>
               </div>
             </div>
 
-            <div class="form-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(255,255,255,0.88);border:1px solid rgba(30,58,138,0.18);padding:10px;border-radius:8px;margin-bottom:12px;">
-              <div class="fg" style="margin-bottom:0;">
-                <label>Student Name</label>
-                <input type="text" value="${stu.name}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','name',this.value)" />
+            <div class="grid-3" style="margin-bottom:12px;background:rgba(255,255,255,0.78);padding:10px;border-radius:10px;border:1px solid #cbd5e1;">
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">STUDENT NAME</label>
+                <input type="text" value="${stu.name}" ${editable?"":"disabled"} style="font-weight:700;" oninput="onLiveStudentMetaInput('${stu.id}','name',this.value)" />
               </div>
-              <div class="fg" style="margin-bottom:0;">
-                <label>Father Name</label>
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">CLASS &amp; SUBJECT SET</label>
+                <select ${editable?"":"disabled"} onchange="onLiveStudentMetaInput('${stu.id}','className',this.value)">
+                  ${getClassOptions().map(c => `<option value="${c}" ${stu.className===c?"selected":""}>${c}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">FATHER / PARENT NAME</label>
                 <input type="text" value="${stu.fatherName || ""}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','fatherName',this.value)" />
               </div>
-              <div class="fg" style="margin-bottom:0;">
-                <label>Class</label>
-                <input type="text" value="${stu.className}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','className',this.value)" />
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">PRESENT DAYS</label>
+                <input type="number" value="${att.present}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','presentDays',this.value)" />
               </div>
-              <div class="fg" style="margin-bottom:0;">
-                <label>Register No.</label>
-                <input type="text" value="${stu.admissionNo || stu.id}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','admissionNo',this.value)" />
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">TOTAL WORKING DAYS</label>
+                <input type="number" value="${att.total}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','totalDays',this.value)" />
               </div>
-              <div class="fg" style="margin-bottom:0;">
-                <label>Present / Total Days</label>
-                <div style="display:flex;gap:6px;">
-                  <input type="number" value="${Number(stu.presentDays||0)}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','presentDays',this.value)" />
-                  <input type="number" value="${Number(stu.totalDays||140)}" ${editable?"":"disabled"} oninput="onLiveStudentMetaInput('${stu.id}','totalDays',this.value)" />
-                </div>
+              <div>
+                <label style="font-size:11px;font-weight:700;color:#475569;">ATTENDANCE SUMMARY</label>
+                <div id="pcAttSummary" style="padding:7px 10px;background:#eff6ff;border-radius:8px;font-weight:700;color:#1e3a8a;">${att.present} / ${att.total} Days (${att.pct}%)</div>
               </div>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" style="background:#fff;">
               <table>
                 <thead>
                   <tr>
-                    <th rowspan="2">Subject</th>
-                    ${visibleExams.map(ex => `<th colspan="${fmt.showOralCols?2:1}">${ex.code} (${ex.wMax + (fmt.showOralCols ? ex.oMax : 0)})</th>`).join("")}
-                    ${fmt.showOralCols ? `<th rowspan="2">Oral Tot</th>` : ""}
-                    <th rowspan="2">Grand Total</th>
-                    <th rowspan="2">Grade</th>
-                    ${fmt.showRemarksCol ? `<th rowspan="2">Remark</th>` : ""}
-                  </tr>
-                  <tr>
-                    ${visibleExams.map(() => `<th>W</th>${fmt.showOralCols?`<th>Oral</th>`:""}`).join("")}
+                    <th>Subject</th>
+                    ${visibleExams.map(ex => `<th>${ex.code} (W/${ex.wMax})</th>` + (fmt.showOralCols ? (isExamOralEnabled(ex) ? `<th>${ex.code} (O/${ex.oMax})</th>` : `<th>${ex.code} (O/0)</th>`) : "")).join("")}
+                    ${fmt.showOralCols ? `<th>Oral Tot</th>` : ""}
+                    <th>Total Marks</th>
+                    <th>Grade</th>
+                    ${fmt.showRemarksCol ? `<th>Remarks</th>` : ""}
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
               </table>
             </div>
 
-            ${fmt.showRemarksCol ? `
-            <div class="fg" style="margin-top:12px;">
-              <label>Overall Class Teacher / Headmistress Remark</label>
-              <input type="text" value="${fmt.overallRemark || ""}" ${editable?"":"disabled"} oninput="state.progressFormat.overallRemark=this.value;autoSave();" />
-            </div>` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;background:rgba(255,255,255,0.85);padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;">
+              <div><strong>Grand Total:</strong> <span id="pcOverallGrand" style="font-size:15px;color:#1e3a8a;font-weight:800;">${totalObtained} / ${maxTotal}</span></div>
+              <div><strong>Overall Result:</strong> <span id="pcOverallPctGrade" class="badge b-green" style="font-size:12.5px;">${overallPct}% • Grade ${overallGrade}</span></div>
+              <div style="flex:1 1 240px;">
+                <input type="text" value="${fmt.overallRemark || ""}" ${isAdmin?"":"disabled"} placeholder="Overall promotion / teacher remark..." oninput="onLiveFormatChange('overallRemark',this.value,false)" />
+              </div>
+            </div>
 
             ${fmt.showSignatures ? `
             <div class="grid-3" style="margin-top:14px;">
               <div class="sig-box">
-                <div>${sigs.headmistress ? `<img src="${sigs.headmistress}" class="sig-img" alt="Headmistress Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
-                <div style="font-size:12px;font-weight:700;">Headmistress Signature</div>
-                ${editable ? `<input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('headmistress',this)" />` : ""}
+                ${sigs.teacher ? `<img src="${sigs.teacher}" class="sig-img" alt="Class Teacher Sig" />` : `<div style="height:36px;"></div>`}
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Class Teacher Signature</div>
+                  ${isAdmin ? `<label style="font-size:10.5px;color:#1e3a8a;cursor:pointer;text-decoration:underline;">Upload Sign<input type="file" accept="image/*" style="display:none;" onchange="handleSignatureUpload('teacher',this)" /></label>` : ""}
+                </div>
               </div>
               <div class="sig-box">
-                <div>${sigs.teacher ? `<img src="${sigs.teacher}" class="sig-img" alt="Teacher Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
-                <div style="font-size:12px;font-weight:700;">Class Teacher Signature</div>
-                ${editable ? `<input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('teacher',this)" />` : ""}
+                ${sigs.headmistress ? `<img src="${sigs.headmistress}" class="sig-img" alt="Headmistress Sig" />` : `<div style="height:36px;"></div>`}
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Headmistress Signature</div>
+                  ${isAdmin ? `<label style="font-size:10.5px;color:#1e3a8a;cursor:pointer;text-decoration:underline;">Upload Sign<input type="file" accept="image/*" style="display:none;" onchange="handleSignatureUpload('headmistress',this)" /></label>` : ""}
+                </div>
               </div>
               <div class="sig-box">
-                <div>${sigs.parent ? `<img src="${sigs.parent}" class="sig-img" alt="Parent Sign" />` : `<div style="height:44px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">No Signature</div>`}</div>
-                <div style="font-size:12px;font-weight:700;">Parent Signature</div>
-                ${editable ? `<input type="file" accept="image/*" style="font-size:11px;margin-top:4px;" onchange="handleSignatureUpload('parent',this)" />` : ""}
+                ${sigs.parent ? `<img src="${sigs.parent}" class="sig-img" alt="Parent Sig" />` : `<div style="height:36px;"></div>`}
+                <div>
+                  <div style="font-size:12px;font-weight:700;">Parent / Guardian Signature</div>
+                  ${isAdmin ? `<label style="font-size:10.5px;color:#1e3a8a;cursor:pointer;text-decoration:underline;">Upload Sign<input type="file" accept="image/*" style="display:none;" onchange="handleSignatureUpload('parent',this)" /></label>` : ""}
+                </div>
               </div>
             </div>` : ""}
           </div>
         </div>`;
     }
 
-    function printStudentProgressCard(studentId) {
-      const stu = state.students.find(s => s.id === studentId);
-      if (!stu) return;
-      stu.marks = ensureStudentMarks(stu);
-      const classSubjects = getSubjectsForClass(stu.className);
-      const att = getStudentAttStats(stu);
-      const sigs = state.school.signatures || {};
-      const fmt = state.progressFormat;
-      const visibleExams = getExamTypesList().filter(ex => {
-        if (!isExamAllowedByAdmin(ex.id)) return false;
-        const isFa = ex.code.toUpperCase().startsWith("FA");
-        const isSa = ex.code.toUpperCase().startsWith("SA");
-        if (isFa && !fmt.showFaCols) return false;
-        if (isSa && !fmt.showSaCols) return false;
-        return true;
+    function addFeeCollection(e) {
+      e.preventDefault();
+      if (session && session.role === "student") return;
+      const fd = new FormData(e.target);
+      const studentId = fd.get("studentId");
+      const category = fd.get("category") || "School Fee";
+      const amount = Number(fd.get("amount") || 0);
+      const mode = fd.get("mode") || "Cash";
+      const date = fd.get("date") || getTodayISO();
+      const notes = (fd.get("notes") || "").trim();
+      if (!studentId || amount <= 0) return;
+
+      const isTeacher = session && session.role === "teacher";
+      const actor = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
+      const adminStatus = isTeacher ? "Pending Admin Confirmation" : "Confirmed";
+      const confirmedBy = isTeacher ? "" : "Admin";
+
+      const tx = {
+        id: "FTX-" + Date.now().toString().slice(-6),
+        receiptNo: "RCP-" + Math.floor(1000 + Math.random() * 9000),
+        studentId,
+        category,
+        amount,
+        mode,
+        date,
+        collectedBy: actor,
+        adminStatus,
+        confirmedBy,
+        notes,
+        billName: pendingFeeBill.name || "",
+        billType: pendingFeeBill.type || "",
+        billData: pendingFeeBill.data || ""
+      };
+      state.feeTransactions.unshift(tx);
+
+      state.students = state.students.map(s => {
+        if (s.id !== studentId) return s;
+        if (category === "Van Fee") {
+          return Object.assign({}, s, { vanPaid: Number(s.vanPaid || 0) + amount });
+        }
+        return Object.assign({}, s, { paidFee: Number(s.paidFee || 0) + amount });
       });
-      let totalObtained = 0;
-      let maxTotal = 0;
 
-      const bodyRows = classSubjects.map(sub => {
-        const sum = computeSubjectSummary(stu, sub, visibleExams, fmt);
-        totalObtained += sum.grand;
-        maxTotal += sum.maxSub;
-        return `<tr>
-          <td><strong>${sub}</strong></td>
-          ${visibleExams.map(ex => `<td>${sum.examTotals[ex.id] || 0}</td>`).join("")}
-          ${fmt.showOralCols ? `<td>${sum.oralTotal}</td>` : ""}
-          <td><strong>${sum.grand} / ${sum.maxSub}</strong></td>
-          <td><strong>${sum.grade}</strong></td>
-          ${fmt.showRemarksCol ? `<td>${sum.remark || "-"}</td>` : ""}
-        </tr>`;
-      }).join("");
-
-      const pct = maxTotal > 0 ? ((totalObtained / maxTotal) * 100).toFixed(1) : "0.0";
-      const grade = computeGrade(Number(pct));
-      const photoTag = stu.photo
-        ? `<img src="${stu.photo}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" />`
-        : `<div style="width:70px;height:70px;border-radius:8px;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-weight:bold;">${initials(stu.name)}</div>`;
-
-      const sigHtml = (imgSrc, title) => imgSrc
-        ? `<img src="${imgSrc}" style="max-height:44px;max-width:150px;object-fit:contain;display:block;margin:0 auto 4px;" /><div>${title}</div>`
-        : `<div style="height:44px;"></div><div>${title}</div>`;
-
-      const w = window.open("", "_blank", "width=1120,height=780");
-      w.document.write(`
-        <html><head><title>${fmt.reportTitle} - ${stu.name}</title>
-        <style>
-          @page { size: A4 landscape; margin: 10mm; }
-          body{font-family:Arial,sans-serif;padding:16px;color:#0f172a;background:linear-gradient(135deg,#f8fafc 0%,#eff6ff 50%,#f0fdfa 100%);border:4px double ${fmt.accentColor};border-radius:12px;}
-          .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${fmt.accentColor};padding-bottom:10px;margin-bottom:10px;}
-          .meta{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:10px 14px;border-radius:8px;margin-bottom:10px;font-size:13px;}
-          table{width:100%;border-collapse:collapse;font-size:12.5px;}
-          th,td{border:1px solid #94a3b8;padding:7px 8px;text-align:left;}
-          th{background:#f1f5f9;color:${fmt.accentColor};}
-          .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:26px;text-align:center;font-size:12.5px;font-weight:bold;}
-        </style></head><body>
-          <div class="hdr">
-            <div style="display:flex;gap:12px;align-items:center;">
-              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:62px;height:62px;object-fit:contain;" />
-              <div>
-                <h2 style="margin:0;color:${fmt.accentColor};">${state.school.nameEn}</h2>
-                <div style="font-size:12.5px;">${state.school.nameKn ? state.school.nameKn + " • " : ""}${state.school.place}</div>
-                <div style="font-size:12px;font-weight:bold;margin-top:2px;">${fmt.reportTitle} (${state.school.academicYear})</div>
-              </div>
-            </div>
-            <div style="text-align:right;font-size:12.5px;">
-              <div><strong>Grand Total:</strong> ${totalObtained} / ${maxTotal}</div>
-              <div><strong>Percentage:</strong> ${pct}% • <strong>Grade:</strong> ${grade}</div>
-              <div><strong>Attendance:</strong> ${att.present} / ${att.total} Days (${att.pct}%)</div>
-            </div>
-          </div>
-          <div class="meta">
-            <div>
-              <strong>Student Name:</strong> ${stu.name}<br/>
-              <strong>Father Name:</strong> ${stu.fatherName || "-"} • <strong>Class:</strong> ${stu.className}<br/>
-              <strong>Register No:</strong> ${stu.admissionNo || stu.id}
-            </div>
-            <div>${photoTag}</div>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Subject</th>
-                ${visibleExams.map(ex => `<th>${ex.code} (${ex.wMax + (fmt.showOralCols ? ex.oMax : 0)})</th>`).join("")}
-                ${fmt.showOralCols ? `<th>Oral Total</th>` : ""}
-                <th>Grand Total</th>
-                <th>Grade</th>
-                ${fmt.showRemarksCol ? `<th>Teacher Remark</th>` : ""}
-              </tr>
-            </thead>
-            <tbody>${bodyRows}</tbody>
-          </table>
-          ${fmt.showRemarksCol ? `<div style="margin-top:10px;font-size:12.5px;"><strong>Overall Remark:</strong> ${fmt.overallRemark || ""}</div>` : ""}
-          ${fmt.showSignatures ? `<div class="sigs">
-            <div>${sigHtml(sigs.headmistress, "Headmistress Signature")}</div>
-            <div>${sigHtml(sigs.teacher, "Class Teacher Signature")}</div>
-            <div>${sigHtml(sigs.parent, "Parent Signature")}</div>
-          </div>` : ""}
-        </body></html>`);
-      w.document.close();
-      w.focus();
-      w.print();
+      pendingFeeBill = { name: "", type: "", data: "" };
+      autoSave();
+      render();
+      alert(isTeacher
+        ? `Fee entry recorded (${inr(amount)}) & sent for Admin confirmation!`
+        : `Fee receipt ${tx.receiptNo} (${inr(amount)}) saved & confirmed!`
+      );
     }
 
-    function openEditFeeTxModal(receiptNo) {
-      if (!session || session.role !== "admin") {
-        alert("Only Admin can edit or confirm fee transactions.");
-        return;
-      }
+    function confirmFeeTransactionByAdmin(receiptNo) {
+      if (!session || session.role !== "admin") return;
+      state.feeTransactions = state.feeTransactions.map(t =>
+        t.receiptNo === receiptNo
+          ? Object.assign({}, t, { adminStatus: "Confirmed", confirmedBy: "Admin" })
+          : t
+      );
+      autoSave();
+      render();
+    }
+
+    function openEditFeeTransactionModal(receiptNo) {
       const tx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
       if (!tx) return;
       editFeeBill = { name: tx.billName || "", type: tx.billType || "", data: tx.billData || "" };
-      document.getElementById("modalTitle").textContent = `Edit / Confirm Fee Receipt — ${tx.receiptNo}`;
+      document.getElementById("modalTitle").textContent = `Edit Fee Receipt — ${tx.receiptNo}`;
       document.getElementById("modalBody").innerHTML = `
-        <form onsubmit="saveEditedFeeTx(event, '${tx.receiptNo}')" class="form-grid">
-          <div class="fg"><label>Amount (₹)</label><input type="number" name="amount" value="${Number(tx.amount||0)}" required /></div>
+        <form onsubmit="saveEditedFeeTransaction(event, '${tx.receiptNo}')" class="form-grid">
           <div class="fg">
-            <label>Category</label>
+            <label>Fee Category</label>
             <select name="category">
               <option value="School Fee" ${tx.category==="School Fee"?"selected":""}>School Fee</option>
               <option value="Van Fee" ${tx.category==="Van Fee"?"selected":""}>Van Fee</option>
             </select>
           </div>
-          <div class="fg">
-            <label>Payment Mode</label>
-            <select name="mode">
-              <option value="Cash" ${tx.mode==="Cash"?"selected":""}>Cash</option>
-              <option value="UPI" ${tx.mode==="UPI"?"selected":""}>UPI</option>
-              <option value="Bank Transfer" ${tx.mode==="Bank Transfer"?"selected":""}>Bank Transfer</option>
-            </select>
-          </div>
-          <div class="fg">
-            <label>Admin Approval Status</label>
-            <select name="adminStatus">
-              <option value="Confirmed" ${tx.adminStatus==="Confirmed"?"selected":""}>Confirmed</option>
-              <option value="Pending Admin Confirmation" ${tx.adminStatus!=="Confirmed"?"selected":""}>Pending Admin Confirmation</option>
-            </select>
-          </div>
-          <div class="fg"><label>Date</label><input type="date" name="date" value="${tx.date || "2026-12-12"}" /></div>
-          <div class="fg"><label>Notes</label><input name="notes" value="${tx.notes || ""}" /></div>
+          <div class="fg"><label>Amount (₹)</label><input type="number" name="amount" value="${Number(tx.amount||0)}" required /></div>
+          <div class="fg"><label>Payment Mode</label><input name="mode" value="${tx.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${tx.date || getTodayISO()}" /></div>
+          <div class="fg full"><label>Notes</label><input name="notes" value="${tx.notes || ""}" /></div>
           <div class="fg full">
-            <label>Update / Attach Bill (JPG / PNG / PDF)</label>
+            <label>Attach / Update Fee Bill (Image / PDF)</label>
             <div class="bill-upload-zone">
               <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'editFee')" />
               <div id="editFeeBillPreviewWrap">${renderBillPreviewHtml(editFeeBill, "editFeeBillPreviewBox", "clearEditFeeBill")}</div>
@@ -4454,17 +4668,29 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
-    function saveEditedFeeTx(e, receiptNo) {
+    function saveEditedFeeTransaction(e, receiptNo) {
       e.preventDefault();
-      if (!session || session.role !== "admin") return;
       const fd = new FormData(e.target);
       const oldTx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
       if (!oldTx) return;
-      const newAmt = Number(fd.get("amount") || 0);
       const newCat = fd.get("category") || oldTx.category;
-      const newStatus = fd.get("adminStatus") || "Confirmed";
-
+      const newAmt = Number(fd.get("amount") || 0);
       const diff = newAmt - Number(oldTx.amount || 0);
+
+      state.feeTransactions = state.feeTransactions.map(t => {
+        if (t.receiptNo !== receiptNo) return t;
+        return Object.assign({}, t, {
+          category: newCat,
+          amount: newAmt,
+          mode: (fd.get("mode") || t.mode).trim(),
+          date: fd.get("date") || t.date,
+          notes: (fd.get("notes") || "").trim(),
+          billName: editFeeBill.name || "",
+          billType: editFeeBill.type || "",
+          billData: editFeeBill.data || ""
+        });
+      });
+
       if (diff !== 0) {
         state.students = state.students.map(s => {
           if (s.id !== oldTx.studentId) return s;
@@ -4473,48 +4699,13 @@
         });
       }
 
-      state.feeTransactions = state.feeTransactions.map(t => {
-        if (t.receiptNo !== receiptNo) return t;
-        return Object.assign({}, t, {
-          amount: newAmt,
-          category: newCat,
-          mode: fd.get("mode") || t.mode,
-          adminStatus: newStatus,
-          confirmedBy: newStatus === "Confirmed" ? "Admin" : "",
-          date: fd.get("date") || t.date,
-          notes: (fd.get("notes") || "").trim(),
-          billName: editFeeBill.data ? editFeeBill.name : "",
-          billType: editFeeBill.data ? editFeeBill.type : "",
-          billData: editFeeBill.data || ""
-        });
-      });
-
       closeModal();
       autoSave();
       render();
-      alert("Fee receipt updated!");
     }
 
-    function confirmFeeTxByAdmin(receiptNo) {
-      if (!session || session.role !== "admin") {
-        alert("Only Admin can confirm fee receipts.");
-        return;
-      }
-      state.feeTransactions = state.feeTransactions.map(t =>
-        t.receiptNo === receiptNo
-          ? Object.assign({}, t, { adminStatus: "Confirmed", confirmedBy: "Admin" })
-          : t
-      );
-      autoSave();
-      render();
-      alert(`Receipt ${receiptNo} confirmed by Admin!`);
-    }
-
-    function deleteFeeTx(receiptNo) {
-      if (!canDeleteCurrentRole()) {
-        alert("Delete permission is restricted by Admin.");
-        return;
-      }
+    function deleteFeeTransaction(receiptNo) {
+      if (!canDeleteCurrentRole()) return alert("Delete permission is restricted by Admin.");
       if (!confirm(`Delete fee receipt ${receiptNo}?`)) return;
       const tx = state.feeTransactions.find(t => t.receiptNo === receiptNo);
       if (tx) {
@@ -4529,79 +4720,32 @@
       render();
     }
 
-    function recordFeePayment(e) {
+    function addIncomeEntry(e) {
       e.preventDefault();
       if (session && session.role === "student") return;
       const fd = new FormData(e.target);
-      const studentId = fd.get("studentId");
-      const category = fd.get("category") || "School Fee";
-      const amount = Number(fd.get("amount") || 0);
-      if (!studentId || amount <= 0) return;
-
-      const isConfirmed = !(session && session.role === "teacher");
-      const collectorLabel = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
-
-      state.students = state.students.map(s => {
-        if (s.id !== studentId) return s;
-        if (category === "Van Fee") {
-          return Object.assign({}, s, { vanPaid: Number(s.vanPaid || 0) + amount });
-        }
-        return Object.assign({}, s, { paidFee: Number(s.paidFee || 0) + amount });
-      });
-      const txId = "RCP-" + Math.floor(1000 + Math.random() * 9000);
-      state.feeTransactions.unshift({
-        id: txId,
-        receiptNo: txId,
-        title: `${category} - ${studentId}`,
-        party: studentId,
-        studentId,
-        category,
-        amount,
+      const item = {
+        id: "INC-" + Date.now().toString().slice(-5),
+        category: fd.get("category") || "Other Income",
+        title: (fd.get("title") || "School Income").trim(),
+        party: (fd.get("party") || "").trim(),
+        amount: Number(fd.get("amount") || 0),
         mode: fd.get("mode") || "Cash",
-        date: fd.get("date") || "2026-12-12",
-        collectedBy: collectorLabel,
-        adminStatus: isConfirmed ? "Confirmed" : "Pending Admin Confirmation",
-        confirmedBy: isConfirmed ? "Admin" : "",
-        notes: (fd.get("notes") || "").trim(),
-        billName: pendingFeeBill.data ? pendingFeeBill.name : "",
-        billType: pendingFeeBill.data ? pendingFeeBill.type : "",
-        billData: pendingFeeBill.data || ""
-      });
-      pendingFeeBill = { name: "", type: "", data: "" };
-      autoSave();
-      render();
-      alert(isConfirmed ? `Receipt ${txId} recorded & confirmed!` : `Receipt ${txId} recorded (Pending Admin Confirmation).`);
-    }
-
-    function addIncomeRecord(e) {
-      e.preventDefault();
-      if (session && session.role === "student") return;
-      const fd = new FormData(e.target);
-      const title = (fd.get("title") || "").trim();
-      const amount = Number(fd.get("amount") || 0);
-      if (!title || amount <= 0) return;
-      const incId = "INC-" + Date.now().toString().slice(-4);
-      state.incomeRecords.unshift({
-        id: incId,
-        category: fd.get("category") || "Admission / Misc Income",
-        title,
-        party: (fd.get("party") || "School Income").trim(),
-        amount,
-        mode: fd.get("mode") || "Cash",
-        date: fd.get("date") || "2026-12-12",
-        billName: pendingIncomeBill.data ? pendingIncomeBill.name : "",
-        billType: pendingIncomeBill.data ? pendingIncomeBill.type : "",
+        date: fd.get("date") || getTodayISO(),
+        billName: pendingIncomeBill.name || "",
+        billType: pendingIncomeBill.type || "",
         billData: pendingIncomeBill.data || ""
-      });
+      };
+      if (item.amount <= 0) return;
+      state.incomeRecords.unshift(item);
       pendingIncomeBill = { name: "", type: "", data: "" };
       autoSave();
       render();
-      alert("Income record & bill saved!");
+      alert("Other Income entry & bill saved!");
     }
 
-    function openEditIncomeModal(incId) {
-      if (!session || session.role === "student") return;
-      const item = state.incomeRecords.find(x => x.id === incId);
+    function openEditIncomeModal(id) {
+      const item = state.incomeRecords.find(x => x.id === id);
       if (!item) return;
       editIncomeBill = { name: item.billName || "", type: item.billType || "", data: item.billData || "" };
       document.getElementById("modalTitle").textContent = `Edit Income — ${item.title}`;
@@ -4609,19 +4753,12 @@
         <form onsubmit="saveEditedIncome(event,'${item.id}')" class="form-grid">
           <div class="fg"><label>Category</label><input name="category" value="${item.category}" required /></div>
           <div class="fg"><label>Title / Particulars</label><input name="title" value="${item.title}" required /></div>
-          <div class="fg"><label>Received From</label><input name="party" value="${item.party || ""}" /></div>
+          <div class="fg"><label>Received From / Party</label><input name="party" value="${item.party || ""}" /></div>
           <div class="fg"><label>Amount (₹)</label><input type="number" name="amount" value="${Number(item.amount||0)}" required /></div>
-          <div class="fg">
-            <label>Mode</label>
-            <select name="mode">
-              <option value="Cash" ${item.mode==="Cash"?"selected":""}>Cash</option>
-              <option value="UPI" ${item.mode==="UPI"?"selected":""}>UPI</option>
-              <option value="Bank Transfer" ${item.mode==="Bank Transfer"?"selected":""}>Bank Transfer</option>
-            </select>
-          </div>
-          <div class="fg"><label>Date</label><input type="date" name="date" value="${item.date || "2026-12-12"}" /></div>
+          <div class="fg"><label>Mode</label><input name="mode" value="${item.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${item.date || getTodayISO()}" /></div>
           <div class="fg full">
-            <label>Update / Attach Bill (JPG / PNG / PDF)</label>
+            <label>Attach / Update Income Bill (Image / PDF)</label>
             <div class="bill-upload-zone">
               <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'editIncome')" />
               <div id="editIncomeBillPreviewWrap">${renderBillPreviewHtml(editIncomeBill, "editIncomeBillPreviewBox", "clearEditIncomeBill")}</div>
@@ -4635,62 +4772,59 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
-    function saveEditedIncome(e, incId) {
+    function saveEditedIncome(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      state.incomeRecords = state.incomeRecords.map(x => x.id === incId ? Object.assign({}, x, {
+      state.incomeRecords = state.incomeRecords.map(x => x.id !== id ? x : Object.assign({}, x, {
         category: (fd.get("category") || x.category).trim(),
         title: (fd.get("title") || x.title).trim(),
         party: (fd.get("party") || "").trim(),
         amount: Number(fd.get("amount") || 0),
-        mode: fd.get("mode") || x.mode,
+        mode: (fd.get("mode") || x.mode).trim(),
         date: fd.get("date") || x.date,
-        billName: editIncomeBill.data ? editIncomeBill.name : "",
-        billType: editIncomeBill.data ? editIncomeBill.type : "",
+        billName: editIncomeBill.name || "",
+        billType: editIncomeBill.type || "",
         billData: editIncomeBill.data || ""
-      }) : x);
+      }));
       closeModal();
       autoSave();
       render();
     }
 
-    function deleteIncomeRecord(incId) {
+    function deleteIncomeEntry(id) {
       if (!canDeleteCurrentRole()) return alert("Delete permission is restricted by Admin.");
       if (!confirm("Delete this income entry?")) return;
-      state.incomeRecords = state.incomeRecords.filter(x => x.id !== incId);
+      state.incomeRecords = state.incomeRecords.filter(x => x.id !== id);
       autoSave();
       render();
     }
 
-    function addExpense(e) {
+    function addExpenseEntry(e) {
       e.preventDefault();
       if (session && session.role === "student") return;
       const fd = new FormData(e.target);
-      const title = (fd.get("title") || "").trim();
-      const amount = Number(fd.get("amount") || 0);
-      if (!title || amount <= 0) return;
-      const expId = "EXP-" + Date.now().toString().slice(-4);
-      state.expenseRecords.unshift({
-        id: expId,
+      const item = {
+        id: "EXP-" + Date.now().toString().slice(-5),
         category: fd.get("category") || "Other Expenses",
-        title,
-        party: (fd.get("party") || "School Vendor").trim(),
-        amount,
+        title: (fd.get("title") || "School Expense").trim(),
+        party: (fd.get("party") || "").trim(),
+        amount: Number(fd.get("amount") || 0),
         mode: fd.get("mode") || "Cash",
-        date: fd.get("date") || "2026-12-12",
-        billName: pendingExpenseBill.data ? pendingExpenseBill.name : "",
-        billType: pendingExpenseBill.data ? pendingExpenseBill.type : "",
+        date: fd.get("date") || getTodayISO(),
+        billName: pendingExpenseBill.name || "",
+        billType: pendingExpenseBill.type || "",
         billData: pendingExpenseBill.data || ""
-      });
+      };
+      if (item.amount <= 0) return;
+      state.expenseRecords.unshift(item);
       pendingExpenseBill = { name: "", type: "", data: "" };
       autoSave();
       render();
-      alert("Expense & bill saved!");
+      alert("Expense entry & bill saved!");
     }
 
-    function openEditExpenseModal(expId) {
-      if (!session || session.role === "student") return;
-      const item = state.expenseRecords.find(x => x.id === expId);
+    function openEditExpenseModal(id) {
+      const item = state.expenseRecords.find(x => x.id === id);
       if (!item) return;
       editExpenseBill = { name: item.billName || "", type: item.billType || "", data: item.billData || "" };
       document.getElementById("modalTitle").textContent = `Edit Expense — ${item.title}`;
@@ -4701,25 +4835,16 @@
             <select name="category">
               <option value="Salary" ${item.category==="Salary"?"selected":""}>Salary</option>
               <option value="Rent" ${item.category==="Rent"?"selected":""}>Rent</option>
-              <option value="Electricity" ${item.category==="Electricity"?"selected":""}>Electricity</option>
-              <option value="Van Fuel & Maintenance" ${item.category==="Van Fuel & Maintenance"?"selected":""}>Van Fuel &amp; Maintenance</option>
               <option value="Other Expenses" ${item.category==="Other Expenses"?"selected":""}>Other Expenses</option>
             </select>
           </div>
           <div class="fg"><label>Title / Particulars</label><input name="title" value="${item.title}" required /></div>
-          <div class="fg"><label>Paid To</label><input name="party" value="${item.party || ""}" /></div>
+          <div class="fg"><label>Paid To / Party</label><input name="party" value="${item.party || ""}" /></div>
           <div class="fg"><label>Amount (₹)</label><input type="number" name="amount" value="${Number(item.amount||0)}" required /></div>
-          <div class="fg">
-            <label>Mode</label>
-            <select name="mode">
-              <option value="Cash" ${item.mode==="Cash"?"selected":""}>Cash</option>
-              <option value="UPI" ${item.mode==="UPI"?"selected":""}>UPI</option>
-              <option value="Bank Transfer" ${item.mode==="Bank Transfer"?"selected":""}>Bank Transfer</option>
-            </select>
-          </div>
-          <div class="fg"><label>Date</label><input type="date" name="date" value="${item.date || "2026-12-12"}" /></div>
+          <div class="fg"><label>Mode</label><input name="mode" value="${item.mode || "Cash"}" /></div>
+          <div class="fg"><label>Date</label><input type="date" name="date" value="${item.date || getTodayISO()}" /></div>
           <div class="fg full">
-            <label>Update / Attach Bill (JPG / PNG / PDF)</label>
+            <label>Attach / Update Expense Bill (Image / PDF)</label>
             <div class="bill-upload-zone">
               <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'editExpense')" />
               <div id="editExpenseBillPreviewWrap">${renderBillPreviewHtml(editExpenseBill, "editExpenseBillPreviewBox", "clearEditExpenseBill")}</div>
@@ -4733,29 +4858,29 @@
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
-    function saveEditedExpense(e, expId) {
+    function saveEditedExpense(e, id) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      state.expenseRecords = state.expenseRecords.map(x => x.id === expId ? Object.assign({}, x, {
-        category: fd.get("category") || x.category,
+      state.expenseRecords = state.expenseRecords.map(x => x.id !== id ? x : Object.assign({}, x, {
+        category: (fd.get("category") || x.category).trim(),
         title: (fd.get("title") || x.title).trim(),
         party: (fd.get("party") || "").trim(),
         amount: Number(fd.get("amount") || 0),
-        mode: fd.get("mode") || x.mode,
+        mode: (fd.get("mode") || x.mode).trim(),
         date: fd.get("date") || x.date,
-        billName: editExpenseBill.data ? editExpenseBill.name : "",
-        billType: editExpenseBill.data ? editExpenseBill.type : "",
+        billName: editExpenseBill.name || "",
+        billType: editExpenseBill.type || "",
         billData: editExpenseBill.data || ""
-      }) : x);
+      }));
       closeModal();
       autoSave();
       render();
     }
 
-    function deleteExpense(expId) {
+    function deleteExpenseEntry(id) {
       if (!canDeleteCurrentRole()) return alert("Delete permission is restricted by Admin.");
       if (!confirm("Delete this expense entry?")) return;
-      state.expenseRecords = state.expenseRecords.filter(x => x.id !== expId);
+      state.expenseRecords = state.expenseRecords.filter(x => x.id !== id);
       autoSave();
       render();
     }
@@ -4768,108 +4893,165 @@
       const vDue = Math.max(0, Number(stu.vanFee||0) - Number(stu.vanPaid||0));
       const w = window.open("", "_blank", "width=760,height=640");
       w.document.write(`
-        <html><head><title>Fee Receipt ${tx.receiptNo}</title>
-        <style>body{font-family:Arial,sans-serif;padding:20px;} .box{border:2px solid #1e3a8a;border-radius:10px;padding:18px;}</style></head><body>
-          <div class="box">
-            <div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:12px;">
-              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:50px;height:50px;object-fit:contain;" />
-              <div>
-                <h2 style="margin:0;color:#1e3a8a;">${state.school.nameEn}</h2>
-                <div style="font-size:12px;">${state.school.place}</div>
-              </div>
-            </div>
-            <p><strong>Receipt No:</strong> ${tx.receiptNo} • <strong>Date:</strong> ${tx.date} • <strong>Category:</strong> ${tx.category}</p>
-            <p><strong>Student:</strong> ${stu.name || tx.studentId} (${stu.id}) • <strong>Class:</strong> ${stu.className || "-"}</p>
-            <p><strong>Paid Amount:</strong> ${inr(tx.amount)} (${tx.mode})</p>
-            <p><strong>Collected By:</strong> ${tx.collectedBy || "Admin"} • <strong>Status:</strong> ${tx.adminStatus || "Confirmed"}</p>
-            <p><strong>Balance Due:</strong> School Fee Due: ${inr(sDue)} • Van Fee Due: ${inr(vDue)}</p>
+        <html><head><title>Receipt ${tx.receiptNo}</title>
+        <style>body{font-family:Arial,sans-serif;padding:24px;} .box{border:2px solid #1e3a8a;border-radius:10px;padding:20px;max-width:640px;margin:auto;}</style></head>
+        <body><div class="box">
+          <div style="display:flex;gap:12px;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:12px;">
+            <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:52px;height:52px;object-fit:contain;" />
+            <div><h2 style="margin:0;color:#1e3a8a;">${state.school.nameEn}</h2><div style="font-size:12px;color:#475569;">${state.school.place}</div></div>
           </div>
-        </body></html>`);
+          <p style="margin-top:12px;"><strong>Receipt No:</strong> ${tx.receiptNo} &nbsp;|&nbsp; <strong>Date:</strong> ${tx.date} &nbsp;|&nbsp; <strong>Status:</strong> ${tx.adminStatus}</p>
+          <p><strong>Student:</strong> ${stu.name || tx.studentId} (ID: ${tx.studentId}, Class: ${stu.className || "-"})</p>
+          <p><strong>Category:</strong> ${tx.category} &nbsp;|&nbsp; <strong>Mode:</strong> ${tx.mode}</p>
+          <p style="font-size:18px;color:#0d9488;"><strong>Amount Paid: ${inr(tx.amount)}</strong></p>
+          <p style="font-size:13px;"><strong>Remaining Balance:</strong> School Due: ${inr(sDue)} • Van Due: ${inr(vDue)}</p>
+          <p style="font-size:12px;color:#64748b;">Collected By: ${tx.collectedBy} • ${tx.notes || ""}</p>
+          <button onclick="window.print()" style="margin-top:12px;padding:8px 16px;background:#1e3a8a;color:#fff;border:none;border-radius:6px;cursor:pointer;">Print Receipt</button>
+        </div></body></html>`);
       w.document.close();
-      w.focus();
-      w.print();
     }
 
     function viewFeesIncomeExpensesAndBills() {
       const isStudent = session && session.role === "student";
       const isAdmin = session && session.role === "admin";
-      const allowDel = canDeleteCurrentRole();
       if (isStudent && state.adminControls.studentCanViewFees === false) {
-        return `<div class="card"><p>Fee details are hidden by Admin.</p></div>`;
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Fee details are hidden by Admin permission.</p></div>`;
       }
-      const stuList = isStudent ? state.students.filter(s => s.id === session.studentId) : state.students;
-      if (!individualFeeStudentId || !stuList.some(s => s.id === individualFeeStudentId)) {
-        individualFeeStudentId = stuList[0] ? stuList[0].id : "";
+      const allowDel = canDeleteCurrentRole();
+
+      if (isStudent) {
+        const stu = state.students.find(s => s.id === session.studentId) || state.students[0];
+        const sDue = Math.max(0, Number(stu.totalFee||0) - Number(stu.paidFee||0));
+        const vDue = Math.max(0, Number(stu.vanFee||0) - Number(stu.vanPaid||0));
+        const myTx = state.feeTransactions.filter(t => t.studentId === stu.id);
+        return `
+          <div class="card">
+            <div class="card-hdr"><h3>💳 My School Fee &amp; Van Fee Summary (${stu.name})</h3></div>
+            <div class="kpi-grid">
+              <div class="kpi-card"><div class="kpi-label">School Fee Paid / Total</div><div class="kpi-val" style="color:#0d9488;">${inr(stu.paidFee)}</div><div class="kpi-note">Total: ${inr(stu.totalFee)} • Due: <strong>${inr(sDue)}</strong></div></div>
+              <div class="kpi-card"><div class="kpi-label">Van Fee Paid / Total</div><div class="kpi-val" style="color:#1e3a8a;">${inr(stu.vanPaid)}</div><div class="kpi-note">Total: ${inr(stu.vanFee)} • Due: <strong>${inr(vDue)}</strong></div></div>
+              <div class="kpi-card"><div class="kpi-label">Total Paid</div><div class="kpi-val">${inr(Number(stu.paidFee||0)+Number(stu.vanPaid||0))}</div><div class="kpi-note">School + Van combined</div></div>
+              <div class="kpi-card"><div class="kpi-label">Total Balance Due</div><div class="kpi-val" style="color:#dc2626;">${inr(sDue + vDue)}</div><div class="kpi-note">Pending amount</div></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Receipt</th><th>Date</th><th>Category</th><th>Amount</th><th>Mode</th><th>Admin Status</th><th>Print</th></tr></thead>
+                <tbody>
+                  ${myTx.map(t => `<tr>
+                    <td><strong>${t.receiptNo}</strong></td><td>${t.date}</td><td>${t.category}</td>
+                    <td><strong>${inr(t.amount)}</strong></td><td>${t.mode}</td>
+                    <td><span class="badge ${t.adminStatus==="Confirmed"?"b-green":"b-amber"}">${t.adminStatus}</span></td>
+                    <td><button class="btn btn-outline btn-sm" onclick="printFeeReceipt('${t.receiptNo}')">🖨 Receipt</button></td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
       }
-      const indivStu = stuList.find(s => s.id === individualFeeStudentId) || stuList[0];
 
       const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
       const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
-      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
-      const totalIncome = paidSchoolFee + paidVanFee + otherIncome;
-      const totalExp = getTotalExpenseAmount();
+      const otherIncomeTotal = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalIncome = paidSchoolFee + paidVanFee + otherIncomeTotal;
+      const totalExpense = getTotalExpenseAmount();
+      const filteredTx = feeStudentFilter === "ALL" ? state.feeTransactions : state.feeTransactions.filter(t => t.studentId === feeStudentFilter);
 
-      const filteredTx = state.feeTransactions.filter(t => {
-        if (isStudent) return t.studentId === session.studentId;
-        return feeStudentFilter === "ALL" || t.studentId === feeStudentFilter;
-      });
-
+      if (!individualFeeStudentId && state.students.length) {
+        individualFeeStudentId = state.students[0].id;
+      }
+      const indivStu = state.students.find(s => s.id === individualFeeStudentId) || state.students[0];
+      const indivSchoolDue = indivStu ? Math.max(0, Number(indivStu.totalFee || 0) - Number(indivStu.paidFee || 0)) : 0;
+      const indivVanDue = indivStu ? Math.max(0, Number(indivStu.vanFee || 0) - Number(indivStu.vanPaid || 0)) : 0;
       const indivTx = indivStu ? state.feeTransactions.filter(t => t.studentId === indivStu.id) : [];
 
       return `
-        ${!isStudent ? `
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">School + Van Fees Collected</div><div class="kpi-val" style="color:#0d9488;">${inr(paidSchoolFee + paidVanFee)}</div><div class="kpi-note">School: ${inr(paidSchoolFee)} • Van: ${inr(paidVanFee)}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Other Income</div><div class="kpi-val" style="color:#1e3a8a;">${inr(otherIncome)}</div><div class="kpi-note">${state.incomeRecords.length} income entries</div></div>
-          <div class="kpi-card"><div class="kpi-label">Total All Income</div><div class="kpi-val" style="color:#0f766e;">${inr(totalIncome)}</div><div class="kpi-note">Fees + Other Income</div></div>
-          <div class="kpi-card"><div class="kpi-label">Total Expenses / Net</div><div class="kpi-val" style="color:#dc2626;">${inr(totalExp)}</div><div class="kpi-note">Net Balance: ${inr(totalIncome - totalExp)}</div></div>
-        </div>` : ""}
+          <div class="kpi-card"><div class="kpi-label">Total Income (All)</div><div class="kpi-val" style="color:#0d9488;">${inr(totalIncome)}</div><div class="kpi-note">School ${inr(paidSchoolFee)} + Van ${inr(paidVanFee)} + Other ${inr(otherIncomeTotal)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Expense (All)</div><div class="kpi-val" style="color:#dc2626;">${inr(totalExpense)}</div><div class="kpi-note">Salary, Rent &amp; Other Expenses</div></div>
+          <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr(totalIncome - totalExpense)}</div><div class="kpi-note">Total Income minus Expenses</div></div>
+          <div class="kpi-card"><div class="kpi-label">Reports &amp; Bills</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="switchTab('allreports')">📑 All Reports PDF</button><button class="btn btn-accent btn-sm" onclick="printAllIncomeExpensePDF()">🖨 Print PDF</button></div></div>
+        </div>
 
-        ${!isStudent ? `
-        <div class="card" style="border-left:5px solid #0d9488;">
+        <div class="card" style="border-top:4px solid #1e3a8a;margin-bottom:18px;">
           <div class="card-hdr">
             <div>
-              <h3>📥 Upload Students Fees Excel &amp; Update All Students Immediately</h3>
-              <p style="font-size:12px;color:#475569;">
-                Upload an Excel file (.xlsx / .xls / .csv) with <strong>ID, Name, Class, TotalFee, PaidFee, VanFee, VanPaid</strong> to update student fees immediately, or set bulk amounts below for all students.
-              </p>
+              <h3>📊 Bulk Students Fees Excel Upload (Immediate Auto-Update)</h3>
+              <p style="font-size:12px;color:#64748b;">Upload Excel (.xlsx, .xls, .csv) with <strong>ID, Name, TotalFee, PaidFee, VanFee, VanPaid</strong> to update all students fees immediately, or apply to all students in one click.</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="downloadFeesUploadTemplateExcel()">⬇ Download Fees Excel Template</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadFeesUploadTemplateExcel()">⬇ Download Students Fees Excel Template</button>
           </div>
-
           <div class="grid-2" style="margin-bottom:12px;">
             <div class="fg" style="margin-bottom:0;">
-              <label>1. Select Students Fees Excel File (Auto-Updates on Upload)</label>
+              <label>Upload Students Fees Excel File (Auto-Updates on Upload)</label>
               <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudentsFeesExcelUpload(this)" />
               ${pendingFeesExcelFileName ? `<div style="font-size:11.5px;color:#0f766e;margin-top:4px;">Uploaded: <strong>${pendingFeesExcelFileName}</strong> (${pendingFeesExcelRows.length} rows)</div>` : ""}
             </div>
-            <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px;font-size:12px;color:#0f766e;">
-              <strong>Instant Sync:</strong> Uploading Excel automatically updates each student's School Fee, Van Fee, Balance Due, and creates receipt logs.
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;">
+              <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Optional: Apply Same Fee Amounts to All Students</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+                <div><label style="font-size:10.5px;">Total Fee</label><input id="bulkAllTotalFee" type="number" placeholder="e.g. 10000" /></div>
+                <div><label style="font-size:10.5px;">Paid Fee</label><input id="bulkAllPaidFee" type="number" placeholder="Optional" /></div>
+                <div><label style="font-size:10.5px;">Van Fee</label><input id="bulkAllVanFee" type="number" placeholder="Optional" /></div>
+                <div><label style="font-size:10.5px;">Van Paid</label><input id="bulkAllVanPaid" type="number" placeholder="Optional" /></div>
+              </div>
+              <button type="button" class="btn btn-accent btn-sm" onclick="applyBulkFeesToAllStudentsNow()">⚡ Update All Students Fees Now</button>
             </div>
           </div>
+        </div>
 
-          <div class="toolbar" style="background:#f8fafc;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:0;">
-            <div><label style="font-size:11.5px;font-weight:600;">Bulk Total School Fee (₹)</label><input id="bulkAllTotalFee" type="number" placeholder="Optional override" /></div>
-            <div><label style="font-size:11.5px;font-weight:600;">Bulk Paid School Fee (₹)</label><input id="bulkAllPaidFee" type="number" placeholder="Optional override" /></div>
-            <div><label style="font-size:11.5px;font-weight:600;">Bulk Total Van Fee (₹)</label><input id="bulkAllVanFee" type="number" placeholder="Optional override" /></div>
-            <div><label style="font-size:11.5px;font-weight:600;">Bulk Paid Van Fee (₹)</label><input id="bulkAllVanPaid" type="number" placeholder="Optional override" /></div>
-            <div style="flex:0 0 auto;"><button type="button" class="btn btn-accent btn-sm" onclick="applyBulkFeesToAllStudentsNow()">⚡ Apply to All Students</button></div>
+        <div class="card" style="border-top:4px solid #0d9488;margin-bottom:18px;">
+          <div class="card-hdr">
+            <div>
+              <h3>🎓 Individual Student Fee Details &amp; Balance</h3>
+              <p style="font-size:12px;color:#64748b;">Select any student to inspect individual School Fee, Van Fee, balance due, and payment receipts.</p>
+            </div>
+            <div style="min-width:260px;">
+              <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px;">Select Student</label>
+              <select onchange="individualFeeStudentId=this.value;render();">
+                ${state.students.map(s => `<option value="${s.id}" ${s.id===indivStu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
+              </select>
+            </div>
           </div>
-        </div>` : ""}
+          ${indivStu ? `
+            <div class="kpi-grid" style="margin-bottom:12px;">
+              <div class="kpi-card"><div class="kpi-label">School Fee (Paid / Total)</div><div class="kpi-val" style="color:#0d9488;">${inr(indivStu.paidFee)} / ${inr(indivStu.totalFee)}</div><div class="kpi-note">School Due: <strong>${inr(indivSchoolDue)}</strong></div></div>
+              <div class="kpi-card"><div class="kpi-label">Van Fee (Paid / Total)</div><div class="kpi-val" style="color:#1e3a8a;">${inr(indivStu.vanPaid)} / ${inr(indivStu.vanFee)}</div><div class="kpi-note">Van Due: <strong>${inr(indivVanDue)}</strong></div></div>
+              <div class="kpi-card"><div class="kpi-label">Total Paid by Student</div><div class="kpi-val">${inr(Number(indivStu.paidFee||0) + Number(indivStu.vanPaid||0))}</div><div class="kpi-note">Class: ${indivStu.className} • Roll: ${indivStu.rollNo || indivStu.id}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Total Balance Due</div><div class="kpi-val" style="color:#dc2626;">${inr(indivSchoolDue + indivVanDue)}</div><div class="kpi-note">Phone: ${indivStu.phone || "-"}</div></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Receipt No</th><th>Date</th><th>Category</th><th>Amount</th><th>Mode</th><th>Status</th><th>Notes</th><th>Receipt</th></tr></thead>
+                <tbody>
+                  ${indivTx.length ? indivTx.map(t => `
+                    <tr>
+                      <td><strong>${t.receiptNo}</strong></td>
+                      <td>${t.date}</td>
+                      <td>${t.category}</td>
+                      <td><strong>${inr(t.amount)}</strong></td>
+                      <td>${t.mode}</td>
+                      <td><span class="badge ${t.adminStatus==="Confirmed"?"b-green":"b-amber"}">${t.adminStatus}</span></td>
+                      <td>${t.notes || "-"}</td>
+                      <td><button class="btn btn-outline btn-sm" onclick="printFeeReceipt('${t.receiptNo}')">🖨 Receipt</button></td>
+                    </tr>`).join("") : `<tr><td colspan="8" style="text-align:center;color:#64748b;">No fee receipts recorded for ${indivStu.name} yet.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          ` : ""}
+        </div>
 
-        ${!isStudent ? `
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="card">
-            <div class="card-hdr"><h3>💳 Collect School / Van Fee</h3></div>
-            <form onsubmit="recordFeePayment(event)" class="form-grid">
-              <div class="fg full">
-                <label>Student</label>
+            <div class="card-hdr"><h3>Collect Student Fee (School Fee / Van Fee + Bill)</h3></div>
+            <form onsubmit="addFeeCollection(event)" class="form-grid">
+              <div class="fg">
+                <label>Student *</label>
                 <select name="studentId">
                   ${state.students.map(s => `<option value="${s.id}">${s.id} — ${s.name} (${s.className})</option>`).join("")}
                 </select>
               </div>
               <div class="fg">
-                <label>Fee Category</label>
+                <label>Fee Category *</label>
                 <select name="category">
                   <option value="School Fee">School Fee</option>
                   <option value="Van Fee">Van Fee</option>
@@ -4877,151 +5059,105 @@
               </div>
               <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
               <div class="fg">
-                <label>Mode</label>
+                <label>Payment Mode</label>
                 <select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
               </div>
-              <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
-              <div class="fg full"><label>Notes</label><input name="notes" placeholder="Term / Receipt remark" /></div>
+              <div class="fg"><label>Date</label><input type="date" name="date" value="${getTodayISO()}" /></div>
+              <div class="fg"><label>Notes</label><input name="notes" placeholder="Term / month note" /></div>
               <div class="fg full">
-                <label>Attach Bill / Receipt (JPG / PNG / PDF)</label>
+                <label>Upload Fee Bill / Challan (JPG / PNG / PDF — Live Preview)</label>
                 <div class="bill-upload-zone">
                   <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'fee')" />
                   <div id="feeBillPreviewWrap">${renderBillPreviewHtml(pendingFeeBill, "feeBillPreviewBox", "clearPendingFeeBill")}</div>
                 </div>
               </div>
-              <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Fee &amp; Bill</button></div>
+              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Save Fee Entry &amp; Receipt</button></div>
             </form>
           </div>
 
-          <div class="card">
-            <div class="card-hdr"><h3>➕ Add School Income &amp; Bill</h3></div>
-            <form onsubmit="addIncomeRecord(event)" class="form-grid">
-              <div class="fg">
-                <label>Income Category</label>
-                <select name="category">
-                  <option value="Admission / Misc Income">Admission / Misc Income</option>
-                  <option value="Books & Uniform Income">Books &amp; Uniform Income</option>
-                  <option value="Grant / Donation">Grant / Donation</option>
-                  <option value="Other Income">Other Income</option>
-                </select>
-              </div>
-              <div class="fg"><label>Income Title *</label><input name="title" placeholder="e.g. Admission Kit / Event" required /></div>
-              <div class="fg"><label>Received From</label><input name="party" placeholder="Parent / Donor / Source" /></div>
-              <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
-              <div class="fg">
-                <label>Mode</label>
-                <select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
-              </div>
-              <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
-              <div class="fg full">
-                <label>Upload Income Bill (JPG / PNG / PDF)</label>
-                <div class="bill-upload-zone">
-                  <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'income')" />
-                  <div id="incomeBillPreviewWrap">${renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill")}</div>
+          <div class="grid-2" style="grid-template-columns:1fr;gap:16px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr"><h3>➕ Add Other Income &amp; Bill</h3></div>
+              <form onsubmit="addIncomeEntry(event)" class="form-grid">
+                <div class="fg"><label>Category</label><input name="category" value="Other Income" required /></div>
+                <div class="fg"><label>Income Title / Particulars *</label><input name="title" placeholder="e.g. Admission Form / Event Income" required /></div>
+                <div class="fg"><label>Received From / Party</label><input name="party" placeholder="Name / Source" /></div>
+                <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+                <div class="fg"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+                <div class="fg"><label>Date</label><input type="date" name="date" value="${getTodayISO()}" /></div>
+                <div class="fg full">
+                  <label>Upload Income Bill / Voucher (JPG / PNG / PDF — Live Preview)</label>
+                  <div class="bill-upload-zone">
+                    <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'income')" />
+                    <div id="incomeBillPreviewWrap">${renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill")}</div>
+                  </div>
                 </div>
-              </div>
-              <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Add Income &amp; Bill</button></div>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="card-hdr"><h3>💸 Add School Expense &amp; Bill</h3></div>
-            <form onsubmit="addExpense(event)" class="form-grid">
-              <div class="fg">
-                <label>Expense Category</label>
-                <select name="category">
-                  <option value="Salary">Salary</option>
-                  <option value="Rent">Rent</option>
-                  <option value="Electricity">Electricity</option>
-                  <option value="Van Fuel & Maintenance">Van Fuel &amp; Maintenance</option>
-                  <option value="Other Expenses">Other Expenses</option>
-                </select>
-              </div>
-              <div class="fg"><label>Expense Title *</label><input name="title" placeholder="e.g. Staff Salary / Rent / Bill" required /></div>
-              <div class="fg"><label>Paid To</label><input name="party" placeholder="Staff / Owner / Vendor" /></div>
-              <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
-              <div class="fg">
-                <label>Mode</label>
-                <select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
-              </div>
-              <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
-              <div class="fg full">
-                <label>Upload Expense Bill (JPG / PNG / PDF)</label>
-                <div class="bill-upload-zone">
-                  <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'expense')" />
-                  <div id="expenseBillPreviewWrap">${renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill")}</div>
-                </div>
-              </div>
-              <div class="full"><button type="submit" class="btn btn-danger" style="width:100%;">Add Expense &amp; Bill</button></div>
-            </form>
-          </div>
-        </div>` : ""}
-
-        ${indivStu ? `
-        <div class="card">
-          <div class="card-hdr">
-            <div>
-              <h3>👤 Individual Student Fee &amp; Payment History</h3>
-              <p style="font-size:12px;color:#64748b;">Select a student to view School Fee, Van Fee, Balance Due, and individual payment receipts.</p>
+                <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Income &amp; Bill</button></div>
+              </form>
             </div>
-            ${!isStudent ? `
-            <div style="min-width:260px;">
-              <select onchange="individualFeeStudentId=this.value;render();">
-                ${stuList.map(s => `<option value="${s.id}" ${s.id===indivStu.id?"selected":""}>${s.id} — ${s.name} (${s.className})</option>`).join("")}
-              </select>
-            </div>` : ""}
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-hdr"><h3>➖ Add Expense &amp; Bill (Salary / Rent / Other Expenses)</h3></div>
+              <form onsubmit="addExpenseEntry(event)" class="form-grid">
+                <div class="fg">
+                  <label>Expense Category *</label>
+                  <select name="category">
+                    <option value="Salary">Salary</option>
+                    <option value="Rent">Rent</option>
+                    <option value="Other Expenses">Other Expenses</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Expense Title / Particulars *</label><input name="title" placeholder="e.g. Staff Salary / Rent / Stationery" required /></div>
+                <div class="fg"><label>Paid To / Party</label><input name="party" placeholder="Staff / Owner / Vendor" /></div>
+                <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+                <div class="fg"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+                <div class="fg"><label>Date</label><input type="date" name="date" value="${getTodayISO()}" /></div>
+                <div class="fg full">
+                  <label>Upload Expense Bill / Invoice (JPG / PNG / PDF — Live Preview)</label>
+                  <div class="bill-upload-zone">
+                    <input type="file" accept="image/*,application/pdf" onchange="handleBillFileUpload(this,'expense')" />
+                    <div id="expenseBillPreviewWrap">${renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill")}</div>
+                  </div>
+                </div>
+                <div class="full"><button type="submit" class="btn btn-danger" style="width:100%;">Save Expense &amp; Bill</button></div>
+              </form>
+            </div>
           </div>
-          <div class="kpi-grid" style="margin-bottom:14px;">
-            <div class="kpi-card"><div class="kpi-label">School Fee (Paid / Total)</div><div class="kpi-val" style="color:#0d9488;">${inr(indivStu.paidFee)} / ${inr(indivStu.totalFee)}</div><div class="kpi-note">School Due: <strong>${inr(Math.max(0, Number(indivStu.totalFee||0)-Number(indivStu.paidFee||0)))}</strong></div></div>
-            <div class="kpi-card"><div class="kpi-label">Van Fee (Paid / Total)</div><div class="kpi-val" style="color:#1e3a8a;">${inr(indivStu.vanPaid)} / ${inr(indivStu.vanFee)}</div><div class="kpi-note">Van Due: <strong>${inr(Math.max(0, Number(indivStu.vanFee||0)-Number(indivStu.vanPaid||0)))}</strong></div></div>
-            <div class="kpi-card"><div class="kpi-label">Total Paid by Student</div><div class="kpi-val" style="color:#0f766e;">${inr(Number(indivStu.paidFee||0)+Number(indivStu.vanPaid||0))}</div><div class="kpi-note">Across ${indivTx.length} receipt(s)</div></div>
-            <div class="kpi-card"><div class="kpi-label">Total Pending Due</div><div class="kpi-val" style="color:#dc2626;">${inr(Math.max(0, Number(indivStu.totalFee||0)-Number(indivStu.paidFee||0)) + Math.max(0, Number(indivStu.vanFee||0)-Number(indivStu.vanPaid||0)))}</div><div class="kpi-note">${indivStu.name} (${indivStu.className})</div></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Receipt</th><th>Category</th><th>Amount</th><th>Mode</th><th>Date</th><th>Bill</th><th>Action</th></tr></thead>
-              <tbody>
-                ${indivTx.length ? indivTx.map(t => `
-                  <tr>
-                    <td><strong>${t.receiptNo}</strong></td>
-                    <td>${t.category}</td>
-                    <td><strong>${inr(t.amount)}</strong></td>
-                    <td>${t.mode}</td>
-                    <td>${t.date}</td>
-                    <td>${t.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.receiptNo}')">👁 View Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
-                    <td><button class="btn btn-outline btn-sm" onclick="printFeeReceipt('${t.receiptNo}')">🖨 Receipt</button></td>
-                  </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;">No fee payments recorded yet for ${indivStu.name}.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>` : ""}
+        </div>
 
         <div class="card">
           <div class="card-hdr">
-            <h3>Student School &amp; Van Fee Summary</h3>
-            ${!isStudent ? `
+            <h3>Fee Receipts &amp; Admin Confirmation</h3>
             <div style="min-width:220px;">
               <select onchange="feeStudentFilter=this.value;render();">
                 <option value="ALL" ${feeStudentFilter==="ALL"?"selected":""}>All Students</option>
                 ${state.students.map(s => `<option value="${s.id}" ${feeStudentFilter===s.id?"selected":""}>${s.id} — ${s.name}</option>`).join("")}
               </select>
-            </div>` : ""}
+            </div>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>ID</th><th>Student</th><th>Class</th><th>School Fee (Paid/Total)</th><th>School Due</th><th>Van Fee (Paid/Total)</th><th>Van Due</th></tr>
+                <tr><th>Receipt</th><th>Date</th><th>Student</th><th>Category</th><th>Amount</th><th>Collected By</th><th>Bill</th><th>Admin Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
-                ${stuList.filter(s => isStudent || feeStudentFilter === "ALL" || s.id === feeStudentFilter).map(s => {
-                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
-                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                ${filteredTx.map(t => {
+                  const stu = state.students.find(s => s.id === t.studentId);
                   return `<tr>
-                    <td>${s.id}</td><td><strong>${s.name}</strong></td><td>${s.className}</td>
-                    <td>${inr(s.paidFee)} / ${inr(s.totalFee)}</td>
-                    <td><strong style="color:${sDue>0?"#dc2626":"#0d9488"};">${inr(sDue)}</strong></td>
-                    <td>${inr(s.vanPaid)} / ${inr(s.vanFee)}</td>
-                    <td><strong style="color:${vDue>0?"#dc2626":"#0d9488"};">${inr(vDue)}</strong></td>
+                    <td><strong>${t.receiptNo}</strong></td>
+                    <td>${t.date}</td>
+                    <td>${stu ? `${stu.name} (${stu.id})` : t.studentId}</td>
+                    <td>${t.category}</td>
+                    <td><strong>${inr(t.amount)}</strong> <span style="font-size:11px;color:#64748b;">(${t.mode})</span></td>
+                    <td style="font-size:12px;">${t.collectedBy}</td>
+                    <td>${t.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.id || t.receiptNo}')">👁 Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
+                    <td><span class="badge ${t.adminStatus==="Confirmed"?"b-green":"b-amber"}">${t.adminStatus}</span></td>
+                    <td style="white-space:nowrap;">
+                      ${isAdmin && t.adminStatus !== "Confirmed" ? `<button class="btn btn-accent btn-sm" onclick="confirmFeeTransactionByAdmin('${t.receiptNo}')">✓ Confirm</button>` : ""}
+                      <button class="btn btn-outline btn-sm" onclick="printFeeReceipt('${t.receiptNo}')">🖨</button>
+                      <button class="btn btn-outline btn-sm" onclick="openEditFeeTransactionModal('${t.receiptNo}')">✏️</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteFeeTransaction('${t.receiptNo}')">🗑</button>` : ""}
+                    </td>
                   </tr>`;
                 }).join("")}
               </tbody>
@@ -5031,59 +5167,42 @@
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-hdr"><h3>Fee Receipts &amp; Bills (${filteredTx.length})</h3></div>
+            <div class="card-hdr"><h3>Other Income Entries (${state.incomeRecords.length})</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Receipt</th><th>Student</th><th>Category &amp; Amt</th><th>Bill</th><th>Action</th></tr></thead>
+                <thead><tr><th>Date</th><th>Category &amp; Title</th><th>Amount</th><th>Bill</th><th>Actions</th></tr></thead>
                 <tbody>
-                  ${filteredTx.map(t => {
-                    const isConf = t.adminStatus === "Confirmed";
-                    return `<tr>
-                      <td><strong>${t.receiptNo}</strong><br><span style="font-size:11px;color:#64748b;">${t.date}</span></td>
-                      <td>${t.studentId}<br><span class="badge ${isConf?"b-green":"b-amber"}">${t.adminStatus||"Confirmed"}</span></td>
-                      <td>${t.category}: <strong>${inr(t.amount)}</strong> (${t.mode})</td>
-                      <td>${t.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.receiptNo}')">👁 Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
-                      <td style="white-space:nowrap;">
-                        <button class="btn btn-outline btn-sm" onclick="printFeeReceipt('${t.receiptNo}')">🖨</button>
-                        ${isAdmin && !isConf ? `<button class="btn btn-accent btn-sm" onclick="confirmFeeTxByAdmin('${t.receiptNo}')">✓ Confirm</button>` : ""}
-                        ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="openEditFeeTxModal('${t.receiptNo}')">✏️</button>` : ""}
-                        ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteFeeTx('${t.receiptNo}')">🗑</button>` : ""}
-                      </td>
-                    </tr>`;
-                  }).join("")}
+                  ${state.incomeRecords.map(x => `<tr>
+                    <td>${x.date}</td>
+                    <td><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;">${x.category} • ${x.party || "-"}</span></td>
+                    <td><strong style="color:#0d9488;">${inr(x.amount)}</strong></td>
+                    <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('income','${x.id}')">👁 Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditIncomeModal('${x.id}')">✏️</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteIncomeEntry('${x.id}')">🗑</button>` : ""}
+                    </td>
+                  </tr>`).join("")}
                 </tbody>
               </table>
             </div>
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h3>Other Income &amp; Expense Bills</h3></div>
+            <div class="card-hdr"><h3>Expense Entries — Salary, Rent &amp; Other (${state.expenseRecords.length})</h3></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Type / Category</th><th>Title &amp; Party</th><th>Amount</th><th>Bill</th><th>Action</th></tr></thead>
+                <thead><tr><th>Date</th><th>Category &amp; Title</th><th>Amount</th><th>Bill</th><th>Actions</th></tr></thead>
                 <tbody>
-                  ${state.incomeRecords.map(x => `
-                    <tr>
-                      <td><span class="badge b-green">INCOME</span><br><small>${x.category}</small></td>
-                      <td><strong>${x.title}</strong><br><small>${x.party || "-"} • ${x.date}</small></td>
-                      <td><strong style="color:#0d9488;">${inr(x.amount)}</strong></td>
-                      <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('income','${x.id}')">👁 View Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">No Bill</span>`}</td>
-                      <td style="white-space:nowrap;">
-                        ${!isStudent ? `<button class="btn btn-outline btn-sm" onclick="openEditIncomeModal('${x.id}')">✏️</button>` : ""}
-                        ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteIncomeRecord('${x.id}')">🗑</button>` : ""}
-                      </td>
-                    </tr>`).join("")}
-                  ${state.expenseRecords.map(e => `
-                    <tr>
-                      <td><span class="badge b-red">EXPENSE</span><br><small>${e.category}</small></td>
-                      <td><strong>${e.title}</strong><br><small>${e.party || "-"} • ${e.date}</small></td>
-                      <td><strong style="color:#dc2626;">${inr(e.amount)}</strong></td>
-                      <td>${e.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('expense','${e.id}')">👁 View Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">No Bill</span>`}</td>
-                      <td style="white-space:nowrap;">
-                        ${!isStudent ? `<button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${e.id}')">✏️</button>` : ""}
-                        ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">🗑</button>` : ""}
-                      </td>
-                    </tr>`).join("")}
+                  ${state.expenseRecords.map(x => `<tr>
+                    <td>${x.date}</td>
+                    <td><strong>${x.title}</strong><br><span style="font-size:11.5px;color:#64748b;"><span class="badge b-amber">${x.category}</span> ${x.party || "-"}</span></td>
+                    <td><strong style="color:#dc2626;">${inr(x.amount)}</strong></td>
+                    <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('expense','${x.id}')">👁 Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${x.id}')">✏️</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteExpenseEntry('${x.id}')">🗑</button>` : ""}
+                    </td>
+                  </tr>`).join("")}
                 </tbody>
               </table>
             </div>
@@ -5091,218 +5210,265 @@
         </div>`;
     }
 
-    function getAllCombinedLedgerEntries() {
+    function buildConsolidatedLedgerEntries() {
       const entries = [];
       state.feeTransactions.forEach(t => {
         const stu = state.students.find(s => s.id === t.studentId);
         entries.push({
-          id: t.receiptNo,
-          source: "fee",
-          type: "INCOME",
+          id: t.id || t.receiptNo,
+          sourceType: "fee",
+          ref: t.receiptNo,
+          date: t.date || "",
+          kind: "INCOME",
           category: t.category || "School Fee",
-          title: `${t.category || "Fee"} — ${stu ? stu.name : t.studentId} (${t.receiptNo})`,
+          title: `${t.category} — ${stu ? stu.name : t.studentId}`,
           party: stu ? `${stu.name} (${stu.className})` : t.studentId,
           mode: t.mode || "Cash",
-          date: t.date || "",
           amount: Number(t.amount || 0),
           billName: t.billName || "",
+          billType: t.billType || "",
           billData: t.billData || ""
         });
       });
       state.incomeRecords.forEach(x => {
         entries.push({
           id: x.id,
-          source: "income",
-          type: "INCOME",
-          category: x.category || "Other Income",
-          title: x.title,
-          party: x.party || "School Income",
-          mode: x.mode || "Cash",
+          sourceType: "income",
+          ref: x.id,
           date: x.date || "",
+          kind: "INCOME",
+          category: x.category || "Other Income",
+          title: x.title || "Other Income",
+          party: x.party || "-",
+          mode: x.mode || "Cash",
           amount: Number(x.amount || 0),
           billName: x.billName || "",
+          billType: x.billType || "",
           billData: x.billData || ""
         });
       });
-      state.expenseRecords.forEach(e => {
+      state.expenseRecords.forEach(x => {
         entries.push({
-          id: e.id,
-          source: "expense",
-          type: "EXPENSE",
-          category: e.category || "Other Expenses",
-          title: e.title,
-          party: e.party || "Vendor",
-          mode: e.mode || "Cash",
-          date: e.date || "",
-          amount: Number(e.amount || 0),
-          billName: e.billName || "",
-          billData: e.billData || ""
+          id: x.id,
+          sourceType: "expense",
+          ref: x.id,
+          date: x.date || "",
+          kind: "EXPENSE",
+          category: x.category || "Other Expenses",
+          title: x.title || "Expense",
+          party: x.party || "-",
+          mode: x.mode || "Cash",
+          amount: Number(x.amount || 0),
+          billName: x.billName || "",
+          billType: x.billType || "",
+          billData: x.billData || ""
         });
       });
-      return entries.filter(item => {
-        if (reportTypeFilter !== "ALL" && item.type !== reportTypeFilter) return false;
-        if (reportCategoryFilter !== "ALL" && item.category !== reportCategoryFilter) return false;
-        return true;
-      });
+      return entries.sort((a,b) => String(b.date).localeCompare(String(a.date)));
     }
 
     function printAllIncomeExpensePDF() {
-      const entries = getAllCombinedLedgerEntries();
-      const totalInc = entries.filter(x => x.type === "INCOME").reduce((a,b)=>a+b.amount,0);
-      const totalExp = entries.filter(x => x.type === "EXPENSE").reduce((a,b)=>a+b.amount,0);
-      const rowsHtml = entries.map((item, idx) => `
+      const allEntries = buildConsolidatedLedgerEntries();
+      const filtered = allEntries.filter(e => {
+        if (reportTypeFilter !== "ALL" && e.kind !== reportTypeFilter) return false;
+        if (reportCategoryFilter !== "ALL" && e.category !== reportCategoryFilter) return false;
+        return true;
+      });
+
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalIncome = paidSchoolFee + paidVanFee + otherIncome;
+
+      const salaryExp = state.expenseRecords.filter(x=>x.category==="Salary").reduce((a,x)=>a+Number(x.amount||0),0);
+      const rentExp = state.expenseRecords.filter(x=>x.category==="Rent").reduce((a,x)=>a+Number(x.amount||0),0);
+      const otherExp = state.expenseRecords.filter(x=>x.category!=="Salary" && x.category!=="Rent").reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalExp = salaryExp + rentExp + otherExp;
+      const netBal = totalIncome - totalExp;
+
+      const rowsHtml = filtered.map((e, i) => `
         <tr>
-          <td>${idx + 1}</td>
-          <td>${item.date || "-"}</td>
-          <td><strong>${item.type}</strong></td>
-          <td>${item.category}</td>
-          <td><strong>${item.title}</strong></td>
-          <td>${item.party}</td>
-          <td>${item.mode}</td>
-          <td>${item.billName ? `Bill (${item.billName})` : "-"}</td>
-          <td style="text-align:right;font-weight:bold;color:${item.type==="INCOME"?"#0d9488":"#dc2626"};">${inr(item.amount)}</td>
+          <td>${i + 1}</td>
+          <td>${e.date || "-"}</td>
+          <td><strong>${e.ref}</strong></td>
+          <td><span style="font-weight:bold;color:${e.kind==="INCOME"?"#0d9488":"#dc2626"};">${e.kind}</span></td>
+          <td>${e.category}</td>
+          <td>${e.title}</td>
+          <td>${e.party}</td>
+          <td>${e.mode}</td>
+          <td style="text-align:right;font-weight:bold;color:${e.kind==="INCOME"?"#0d9488":"#dc2626"};">${inr(e.amount)}</td>
+          <td>${e.billData ? `Attached (${e.billName || "Bill"})` : "-"}</td>
         </tr>`).join("");
 
       const w = window.open("", "_blank", "width=1120,height=780");
       w.document.write(`
-        <html><head><title>All Income & Expense Report PDF - ${state.school.nameEn}</title>
+        <html><head><title>All Income &amp; Expense Report PDF</title>
         <style>
           @page{size:A4 landscape;margin:10mm;}
           body{font-family:Arial,sans-serif;padding:14px;color:#0f172a;}
-          h2{margin:0;color:#1e3a8a;}
-          .summary{display:flex;gap:18px;margin:10px 0;font-size:13px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #cbd5e1;}
+          .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:12px;}
+          .sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+          .sum-box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;}
           table{width:100%;border-collapse:collapse;font-size:11.5px;}
-          th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left;}
-          th{background:#f1f5f9;color:#1e3a8a;}
+          th,td{border:1px solid #cbd5e1;padding:6px 7px;text-align:left;}
+          th{background:#eff6ff;color:#1e3a8a;}
         </style></head><body>
-          <div style="display:flex;gap:10px;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:8px;">
-            <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:52px;height:52px;object-fit:contain;" />
-            <div>
-              <h2>${state.school.nameEn} — All Income &amp; Expense Report</h2>
-              <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+          <div class="hdr">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:54px;height:54px;object-fit:contain;" />
+              <div>
+                <h2 style="margin:0;color:#1e3a8a;">${state.school.nameEn}</h2>
+                <div style="font-size:12px;color:#475569;">${state.school.place} • Academic Year: ${state.school.academicYear}</div>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <strong>ALL INCOME &amp; EXPENSE REPORT</strong><br/>
+              Filter: Type=${reportTypeFilter} | Category=${reportCategoryFilter}
             </div>
           </div>
-          <div class="summary">
-            <div><strong>Total Income:</strong> <span style="color:#0d9488;">${inr(totalInc)}</span></div>
-            <div><strong>Total Expenses:</strong> <span style="color:#dc2626;">${inr(totalExp)}</span></div>
-            <div><strong>Net Balance:</strong> <span style="color:#1e3a8a;">${inr(totalInc - totalExp)}</span></div>
+
+          <div class="sum-grid">
+            <div class="sum-box"><div style="font-size:11px;color:#64748b;">TOTAL INCOME</div><div style="font-size:17px;font-weight:bold;color:#0d9488;">${inr(totalIncome)}</div><div style="font-size:11px;">Fees: ${inr(paidSchoolFee+paidVanFee)} • Other: ${inr(otherIncome)}</div></div>
+            <div class="sum-box"><div style="font-size:11px;color:#64748b;">SALARY EXPENSE</div><div style="font-size:17px;font-weight:bold;color:#dc2626;">${inr(salaryExp)}</div><div style="font-size:11px;">Staff salaries</div></div>
+            <div class="sum-box"><div style="font-size:11px;color:#64748b;">RENT &amp; OTHER EXPENSE</div><div style="font-size:17px;font-weight:bold;color:#dc2626;">${inr(rentExp + otherExp)}</div><div style="font-size:11px;">Rent: ${inr(rentExp)} • Other: ${inr(otherExp)}</div></div>
+            <div class="sum-box"><div style="font-size:11px;color:#64748b;">NET BALANCE (INCOME - EXP)</div><div style="font-size:17px;font-weight:bold;color:#1e3a8a;">${inr(netBal)}</div><div style="font-size:11px;">Total Exp: ${inr(totalExp)}</div></div>
           </div>
+
           <table>
             <thead>
-              <tr><th>Sl</th><th>Date</th><th>Type</th><th>Category</th><th>Title</th><th>Party</th><th>Mode</th><th>Bill</th><th style="text-align:right;">Amount</th></tr>
+              <tr><th>#</th><th>Date</th><th>Ref</th><th>Type</th><th>Category</th><th>Particulars</th><th>Party</th><th>Mode</th><th style="text-align:right;">Amount</th><th>Bill</th></tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
+          <script>window.onload=function(){window.print();};<\/script>
         </body></html>`);
       w.document.close();
-      w.focus();
-      w.print();
     }
 
     function viewAllIncomeExpenseReports() {
-      const entries = getAllCombinedLedgerEntries();
-      const allCats = Array.from(new Set(
-        state.feeTransactions.map(t => t.category || "School Fee")
-          .concat(state.incomeRecords.map(x => x.category || "Other Income"))
-          .concat(state.expenseRecords.map(e => e.category || "Other Expenses"))
-      ));
-      const incSum = entries.filter(x => x.type === "INCOME").reduce((a,b)=>a+b.amount,0);
-      const expSum = entries.filter(x => x.type === "EXPENSE").reduce((a,b)=>a+b.amount,0);
+      const allEntries = buildConsolidatedLedgerEntries();
+      const categories = ["ALL", "School Fee", "Van Fee", "Other Income", "Salary", "Rent", "Other Expenses"];
+      const filtered = allEntries.filter(e => {
+        if (reportTypeFilter !== "ALL" && e.kind !== reportTypeFilter) return false;
+        if (reportCategoryFilter !== "ALL" && e.category !== reportCategoryFilter) return false;
+        return true;
+      });
+
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalIncome = paidSchoolFee + paidVanFee + otherIncome;
+
+      const salaryExp = state.expenseRecords.filter(x=>x.category==="Salary").reduce((a,x)=>a+Number(x.amount||0),0);
+      const rentExp = state.expenseRecords.filter(x=>x.category==="Rent").reduce((a,x)=>a+Number(x.amount||0),0);
+      const otherExp = state.expenseRecords.filter(x=>x.category!=="Salary" && x.category!=="Rent").reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalExp = salaryExp + rentExp + otherExp;
 
       return `
         <div class="card">
           <div class="card-hdr">
             <div>
               <h3>📑 All Income &amp; Expense Reports PDF</h3>
-              <p style="font-size:12px;color:#64748b;">Complete consolidated ledger of Fees, Other Income, Salary, Rent &amp; Other Expenses with Bill previews and PDF export.</p>
+              <p style="font-size:12.5px;color:#64748b;">Complete statement of Fees, Other Income, Salary, Rent, Other Expenses &amp; attached bills.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF()">📄 Download / Print All Income &amp; Expense PDF</button>
+              <button class="btn btn-primary" onclick="printAllIncomeExpensePDF()">📄 Download / Print All Income &amp; Expense PDF</button>
               <button class="btn btn-accent btn-sm" onclick="exportAllExcel()">📥 Export Excel</button>
             </div>
           </div>
 
-          <div class="toolbar">
-            <div>
-              <label style="font-size:12px;font-weight:600;">Report Type</label>
-              <select onchange="reportTypeFilter=this.value;render();">
-                <option value="ALL" ${reportTypeFilter==="ALL"?"selected":""}>All (Income &amp; Expenses)</option>
-                <option value="INCOME" ${reportTypeFilter==="INCOME"?"selected":""}>Income Only</option>
-                <option value="EXPENSE" ${reportTypeFilter==="EXPENSE"?"selected":""}>Expenses Only</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:12px;font-weight:600;">Category Filter</label>
-              <select onchange="reportCategoryFilter=this.value;render();">
-                <option value="ALL" ${reportCategoryFilter==="ALL"?"selected":""}>All Categories</option>
-                ${allCats.map(c => `<option value="${c}" ${reportCategoryFilter===c?"selected":""}>${c}</option>`).join("")}
-              </select>
-            </div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Income</div><div class="kpi-val" style="color:#0d9488;">${inr(totalIncome)}</div><div class="kpi-note">School + Van + Other Income</div></div>
+            <div class="kpi-card"><div class="kpi-label">Salary + Rent Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(salaryExp + rentExp)}</div><div class="kpi-note">Salary: ${inr(salaryExp)} • Rent: ${inr(rentExp)}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Other Expenses &amp; Total Exp</div><div class="kpi-val" style="color:#b45309;">${inr(totalExp)}</div><div class="kpi-note">Other Exp: ${inr(otherExp)}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr(totalIncome - totalExp)}</div><div class="kpi-note">Income minus all expenses</div></div>
           </div>
 
-          <div class="kpi-grid" style="margin-bottom:14px;">
-            <div class="kpi-card"><div class="kpi-label">Filtered Income</div><div class="kpi-val" style="color:#0d9488;">${inr(incSum)}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Filtered Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(expSum)}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr(incSum - expSum)}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Total Records</div><div class="kpi-val">${entries.length}</div></div>
+          <div class="toolbar">
+            <div>
+              <label style="font-size:12px;font-weight:600;">Filter Type</label>
+              <select onchange="reportTypeFilter=this.value;render();">
+                <option value="ALL" ${reportTypeFilter==="ALL"?"selected":""}>ALL (Income &amp; Expense)</option>
+                <option value="INCOME" ${reportTypeFilter==="INCOME"?"selected":""}>INCOME ONLY</option>
+                <option value="EXPENSE" ${reportTypeFilter==="EXPENSE"?"selected":""}>EXPENSE ONLY</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;">Filter Category</label>
+              <select onchange="reportCategoryFilter=this.value;render();">
+                ${categories.map(c => `<option value="${c}" ${reportCategoryFilter===c?"selected":""}>${c}</option>`).join("")}
+              </select>
+            </div>
           </div>
 
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Date</th><th>Type</th><th>Category</th><th>Title / Particulars</th><th>Party</th><th>Mode</th><th>Bill</th><th style="text-align:right;">Amount</th></tr>
+                <tr><th>Date</th><th>Ref</th><th>Type</th><th>Category</th><th>Particulars</th><th>Party</th><th>Mode</th><th>Amount</th><th>Bill Preview</th></tr>
               </thead>
               <tbody>
-                ${entries.map(item => `
-                  <tr>
-                    <td>${item.date || "-"}</td>
-                    <td><span class="badge ${item.type==="INCOME"?"b-green":"b-red"}">${item.type}</span></td>
-                    <td>${item.category}</td>
-                    <td><strong>${item.title}</strong></td>
-                    <td>${item.party}</td>
-                    <td>${item.mode}</td>
-                    <td>${item.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('${item.source}','${item.id}')">👁 View Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
-                    <td style="text-align:right;font-weight:700;color:${item.type==="INCOME"?"#0d9488":"#dc2626"};">${inr(item.amount)}</td>
-                  </tr>`).join("")}
+                ${filtered.map(e => `<tr>
+                  <td>${e.date || "-"}</td>
+                  <td><strong>${e.ref}</strong></td>
+                  <td><span class="badge ${e.kind==="INCOME"?"b-green":"b-red"}">${e.kind}</span></td>
+                  <td>${e.category}</td>
+                  <td><strong>${e.title}</strong></td>
+                  <td>${e.party}</td>
+                  <td>${e.mode}</td>
+                  <td><strong style="color:${e.kind==="INCOME"?"#0d9488":"#dc2626"};">${inr(e.amount)}</strong></td>
+                  <td>${e.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('${e.sourceType}','${e.id}')">👁 View Bill</button>` : `<span style="color:#94a3b8;font-size:11.5px;">No Bill</span>`}</td>
+                </tr>`).join("")}
               </tbody>
             </table>
           </div>
         </div>`;
     }
 
-    function sendFeeReminder(studentId) {
-      const s = state.students.find(x => x.id === studentId);
-      if (!s) return;
-      const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
-      const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
-      const msg = `Sri Maruthi English Medium Pre Primary School: Fee Reminder for ${s.name} (${s.className}) - School Due: ${inr(sDue)}, Van Due: ${inr(vDue)}.`;
-      state.smsLogs.unshift({ id: "REM-" + Date.now().toString().slice(-4), target: `${s.name} (${s.phone||"N/A"})`, type: "Fee Reminder", text: msg, time: new Date().toLocaleString() });
+    function sendFeeReminder(studentId, channel) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      const sDue = Math.max(0, Number(stu.totalFee||0) - Number(stu.paidFee||0));
+      const vDue = Math.max(0, Number(stu.vanFee||0) - Number(stu.vanPaid||0));
+      const totalDue = sDue + vDue;
+      const msg = `Dear Parent, reminder from ${state.school.nameEn}: Fee balance for ${stu.name} (${stu.className}) is School Due ${inr(sDue)} + Van Due ${inr(vDue)} = Total ${inr(totalDue)}. Pls pay soon.`;
+      state.smsLogs.unshift({
+        id: "SMS-" + Date.now().toString().slice(-5),
+        date: getTodayISO(),
+        channel,
+        target: `${stu.name} (${stu.phone || "No Phone"})`,
+        message: msg
+      });
       autoSave();
       render();
-      alert("Fee reminder logged!\n\n" + msg);
+      alert(`${channel} fee reminder logged for ${stu.name}!`);
     }
 
     function viewReminders() {
-      const dues = state.students.filter(s =>
-        Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0)) > 0 ||
-        Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0)) > 0
-      );
+      const defaulters = state.students.filter(s => {
+        const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+        const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+        return (sDue + vDue) > 0;
+      });
       return `
         <div class="card">
-          <div class="card-hdr"><h3>Fees Reminders &amp; SMS (${dues.length} Pending)</h3></div>
+          <div class="card-hdr"><h3>🔔 School Fee &amp; Van Fee Reminders (${defaulters.length} Pending)</h3></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>Student</th><th>Class</th><th>School Due</th><th>Van Due</th><th>Phone</th><th>Action</th></tr></thead>
+              <thead><tr><th>Student</th><th>Class &amp; Phone</th><th>School Due</th><th>Van Due</th><th>Total Due</th><th>Send Reminder</th></tr></thead>
               <tbody>
-                ${dues.map(s => {
+                ${defaulters.map(s => {
                   const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
                   const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
                   return `<tr>
-                    <td>${s.id}</td><td><strong>${s.name}</strong></td><td>${s.className}</td>
-                    <td><strong style="color:#dc2626;">${inr(sDue)}</strong></td>
-                    <td><strong style="color:#dc2626;">${inr(vDue)}</strong></td>
-                    <td>${s.phone || "-"}</td>
-                    <td><button class="btn btn-warning btn-sm" onclick="sendFeeReminder('${s.id}')">🔔 Send Reminder</button></td>
+                    <td><strong>${s.name}</strong> (${s.id})</td>
+                    <td>${s.className} • ${s.phone || "-"}</td>
+                    <td>${inr(sDue)}</td>
+                    <td>${inr(vDue)}</td>
+                    <td><strong style="color:#dc2626;">${inr(sDue + vDue)}</strong></td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-accent btn-sm" onclick="sendFeeReminder('${s.id}','SMS')">📱 Send SMS</button>
+                      <button class="btn btn-primary btn-sm" onclick="sendFeeReminder('${s.id}','WhatsApp')">💬 WhatsApp</button>
+                    </td>
                   </tr>`;
                 }).join("")}
               </tbody>
@@ -5326,73 +5492,86 @@
 
     function addHomeworkAndSms(e) {
       e.preventDefault();
+      if (session && session.role === "student") return;
       const fd = new FormData(e.target);
       const className = fd.get("className") || "NURSERY";
       const subject = fd.get("subject") || "English";
       const title = (fd.get("title") || "").trim();
-      const dueDate = fd.get("dueDate") || "2026-12-13";
+      const dueDate = fd.get("dueDate") || getTodayISO();
       if (!title) return;
-      const smsText = `Sri Maruthi English Medium Pre Primary School: ${className} ${subject} HW - ${title} (Due: ${dueDate}).`;
-      const hwPhoto = pendingHomeworkPhotoData || "";
+
+      const smsText = `${state.school.nameEn}: ${className} (${subject}) Homework - ${title}. Due: ${dueDate}.`;
       state.homeworkList.unshift({
-        id: "HW-" + Date.now().toString().slice(-4),
-        className, subject, title, dueDate, photo: hwPhoto, smsText, smsSent: true,
+        id: "HW-" + Date.now().toString().slice(-5),
+        className,
+        subject,
+        title,
+        dueDate,
+        photo: pendingHomeworkPhotoData || "",
+        smsText,
+        smsSent: true,
         createdBy: session ? session.name : "Admin"
       });
-      state.smsLogs.unshift({ id: "SMS-" + Date.now().toString().slice(-4), target: `Class ${className}`, type: "Homework SMS", text: smsText, time: new Date().toLocaleString() });
+      state.smsLogs.unshift({
+        id: "SMS-" + Date.now().toString().slice(-5),
+        date: getTodayISO(),
+        channel: "Homework SMS",
+        target: `Class ${className}`,
+        message: smsText
+      });
       pendingHomeworkPhotoData = "";
       autoSave();
       render();
-      alert("Homework photo & SMS saved!");
-    }
-
-    function deleteHomework(hwId) {
-      if (!canDeleteCurrentRole()) {
-        alert("Delete permission is restricted by Admin.");
-        return;
-      }
-      if (!confirm("Delete this homework?")) return;
-      state.homeworkList = state.homeworkList.filter(h => h.id !== hwId);
-      autoSave();
-      render();
+      alert("Homework posted & SMS sent!");
     }
 
     function viewHomework() {
       const isStudent = session && session.role === "student";
-      const allowDel = canDeleteCurrentRole();
-      const list = isStudent ? state.homeworkList.filter(h => h.className === session.className) : state.homeworkList;
+      const stu = isStudent ? state.students.find(s => s.id === session.studentId) : null;
+      const list = isStudent && stu
+        ? state.homeworkList.filter(h => h.className === stu.className || h.className === "ALL")
+        : state.homeworkList;
+
       return `
         ${!isStudent ? `
         <div class="card">
-          <div class="card-hdr"><h3>Post Homework Photo &amp; Send Text SMS</h3></div>
+          <div class="card-hdr"><h3>📚 Post Homework &amp; Send Text SMS</h3></div>
           <form onsubmit="addHomeworkAndSms(event)" class="form-grid">
-            <div class="fg"><label>Class</label><select name="className">${getClassOptions().map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>
-            <div class="fg"><label>Subject</label><select name="subject">${SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join("")}</select></div>
-            <div class="fg"><label>Homework Details *</label><input name="title" required placeholder="e.g. Write numbers 1 to 20" /></div>
-            <div class="fg"><label>Due Date</label><input type="date" name="dueDate" value="2026-12-13" /></div>
+            <div class="fg">
+              <label>Class</label>
+              <select name="className">${getClassOptions().map(c => `<option value="${c}">${c}</option>`).join("")}<option value="ALL">ALL</option></select>
+            </div>
+            <div class="fg">
+              <label>Subject</label>
+              <select name="subject">${SUBJECTS.map(sub => `<option value="${sub}">${sub}</option>`).join("")}</select>
+            </div>
+            <div class="fg"><label>Due Date</label><input type="date" name="dueDate" value="${getTodayISO()}" /></div>
+            <div class="fg"><label>Homework Details *</label><input name="title" placeholder="e.g. Write A-Z & practice counting 1-20" required /></div>
             <div class="fg full">
               <label>Homework Photo (Optional)</label>
               <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <img id="hwPhotoPreview" src="" class="hidden" style="width:78px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="Homework Photo" />
                 <input type="file" accept="image/*" onchange="handleHomeworkPhotoUpload(this)" />
-                <img id="hwPhotoPreview" src="" alt="Homework Preview" class="hidden" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />
               </div>
             </div>
-            <div class="full"><button type="submit" class="btn btn-primary">Post Homework &amp; Send SMS</button></div>
+            <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Post Homework &amp; Send SMS</button></div>
           </form>
         </div>` : ""}
+
         <div class="card">
-          <div class="card-hdr"><h3>Homework &amp; SMS Log (${list.length})</h3></div>
+          <div class="card-hdr"><h3>Homework List (${list.length})</h3></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Class</th><th>Subject</th><th>Photo</th><th>Homework &amp; SMS</th><th>Due Date</th>${allowDel ? `<th>Action</th>` : ""}</tr></thead>
+              <thead><tr><th>Date</th><th>Class &amp; Subject</th><th>Homework &amp; Photo</th><th>SMS Status</th></tr></thead>
               <tbody>
                 ${list.map(h => `<tr>
-                  <td><span class="badge b-blue">${h.className}</span></td>
-                  <td><strong>${h.subject}</strong></td>
-                  <td>${h.photo ? `<img src="${h.photo}" alt="${h.title}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />` : `<span style="color:#94a3b8;font-size:11.5px;">-</span>`}</td>
-                  <td><div><strong>${h.title}</strong></div><div style="font-size:11.5px;color:#0f766e;">SMS: ${h.smsText}</div></td>
                   <td>${h.dueDate}</td>
-                  ${allowDel ? `<td><button class="btn btn-danger btn-sm" onclick="deleteHomework('${h.id}')">🗑 Delete</button></td>` : ""}
+                  <td><span class="badge b-blue">${h.className}</span> <strong>${h.subject}</strong></td>
+                  <td>
+                    <div><strong>${h.title}</strong></div>
+                    ${h.photo ? `<img src="${h.photo}" alt="Homework" style="width:92px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--border);margin-top:6px;" />` : ""}
+                  </td>
+                  <td><span class="badge b-green">SMS Sent</span> <span style="font-size:11.5px;color:#64748b;">by ${h.createdBy}</span></td>
                 </tr>`).join("")}
               </tbody>
             </table>
@@ -5400,46 +5579,40 @@
         </div>`;
     }
 
-    function saveSupabaseSettings(e) {
+    function saveSupabaseAndLoginSettings(e) {
       e.preventDefault();
       if (!session || session.role !== "admin") return;
       const fd = new FormData(e.target);
-      state.supabase = {
-        url: (fd.get("url") || "").trim(),
-        anonKey: (fd.get("anonKey") || "").trim(),
-        table: (fd.get("table") || "school_erp_store").trim(),
-        recordId: (fd.get("recordId") || "sri_maruthi_main").trim()
-      };
-      const newAdminUser = (fd.get("adminUsername") || "").trim();
-      const newAdminPass = (fd.get("adminPassword") || "").trim();
-      if (newAdminUser) state.admin.username = newAdminUser;
-      if (newAdminPass) state.admin.password = newAdminPass;
+      state.supabase.url = (fd.get("sbUrl") || "").trim();
+      state.supabase.anonKey = (fd.get("sbKey") || "").trim();
+      state.supabase.table = (fd.get("sbTable") || "school_erp_store").trim();
+      state.supabase.recordId = (fd.get("sbRecordId") || "sri_maruthi_main").trim();
+      state.admin.username = (fd.get("adminUser") || state.admin.username).trim();
+      if ((fd.get("adminPass") || "").trim()) state.admin.password = (fd.get("adminPass") || "").trim();
       autoSave();
       syncFromCloud(true);
     }
 
     function viewSupabaseSettings() {
-      if (!session || session.role !== "admin") return `<div class="card"><p>Admin only.</p></div>`;
+      if (!session || session.role !== "admin") {
+        return `<div class="card"><p>Only Admin can configure Cloud &amp; Login settings.</p></div>`;
+      }
       return `
         <div class="card">
           <div class="card-hdr"><h3>☁️ Supabase Cloud &amp; Admin Login Settings</h3></div>
-          <form onsubmit="saveSupabaseSettings(event)" class="form-grid">
-            <div class="fg full"><label>Supabase Project URL</label><input name="url" value="${state.supabase.url || ""}" required /></div>
-            <div class="fg full"><label>Supabase Anon Key</label><input name="anonKey" value="${state.supabase.anonKey || ""}" required /></div>
-            <div class="fg"><label>Table Name</label><input name="table" value="${state.supabase.table || "school_erp_store"}" required /></div>
-            <div class="fg"><label>Record ID</label><input name="recordId" value="${state.supabase.recordId || "sri_maruthi_main"}" required /></div>
-            <div class="fg"><label>Admin Username</label><input name="adminUsername" value="${state.admin.username || "admin"}" required /></div>
-            <div class="fg"><label>Admin Password</label><input name="adminPassword" value="${state.admin.password || "admin123"}" required /></div>
+          <form onsubmit="saveSupabaseAndLoginSettings(event)" class="form-grid">
+            <div class="fg"><label>Supabase Project URL</label><input name="sbUrl" value="${state.supabase.url || ""}" required /></div>
+            <div class="fg"><label>Supabase Anon Key</label><input name="sbKey" value="${state.supabase.anonKey || ""}" required /></div>
+            <div class="fg"><label>Table Name</label><input name="sbTable" value="${state.supabase.table || "school_erp_store"}" required /></div>
+            <div class="fg"><label>Record ID</label><input name="sbRecordId" value="${state.supabase.recordId || "sri_maruthi_main"}" required /></div>
+            <div class="fg"><label>Admin Username</label><input name="adminUser" value="${state.admin.username}" required /></div>
+            <div class="fg"><label>New Admin Password (leave blank to keep current)</label><input type="password" name="adminPass" placeholder="••••••••" /></div>
             <div class="full" style="display:flex;gap:8px;">
-              <button type="submit" class="btn btn-primary">Save &amp; Sync Cloud</button>
-              <button type="button" class="btn btn-accent" onclick="pushToCloudNow().then(()=>alert('Pushed to Cloud!')).catch(()=>alert('Check connection'))">Push Now</button>
+              <button type="submit" class="btn btn-primary">💾 Save &amp; Sync Cloud</button>
+              <button type="button" class="btn btn-accent" onclick="pushToCloudNow().then(()=>alert('Pushed to Cloud!')).catch(()=>alert('Check Cloud URL/Key'))">⬆ Push Now</button>
             </div>
           </form>
         </div>`;
-    }
-
-    function closeModal() {
-      document.getElementById("modalBackdrop").classList.remove("open");
     }
 
     function exportAllExcel() {
@@ -5448,40 +5621,50 @@
       const stuRows = state.students.map(s => {
         const att = getStudentAttStats(s);
         return {
-          ID: s.id, RollNo: s.rollNo, AdmissionNo: s.admissionNo, Name: s.name,
-          Gender: s.gender || "", Caste: s.caste || "", AadharCardNo: s.aadharNo || "",
-          FatherName: s.fatherName, Class: s.className, Phone: s.phone,
-          PresentAddress: s.presentAddress || "", PermanentAddress: s.permanentAddress || "",
+          ID: s.id, Name: s.name, Class: s.className, Phone: s.phone,
           TotalSchoolFee: s.totalFee, PaidSchoolFee: s.paidFee,
           SchoolDue: Math.max(0, Number(s.totalFee||0)-Number(s.paidFee||0)),
-          TotalVanFee: s.vanFee || 0, PaidVanFee: s.vanPaid || 0,
+          TotalVanFee: s.vanFee, PaidVanFee: s.vanPaid,
           VanDue: Math.max(0, Number(s.vanFee||0)-Number(s.vanPaid||0)),
           PresentDays: att.present, TotalDays: att.total, AttendancePct: att.pct + "%"
         };
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stuRows), "Students_Fees_Att");
 
-      const incRows = state.incomeRecords.map(x => ({
-        ID: x.id, Category: x.category, Title: x.title, Party: x.party,
-        Amount: x.amount, Mode: x.mode, Date: x.date, Bill: x.billName || ""
+      const ledgerRows = buildConsolidatedLedgerEntries().map(e => ({
+        Date: e.date, Ref: e.ref, Type: e.kind, Category: e.category,
+        Particulars: e.title, Party: e.party, Mode: e.mode, Amount: e.amount,
+        BillAttached: e.billData ? (e.billName || "Yes") : "No"
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(incRows), "Other_Income");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ledgerRows), "Income_Expense_All");
 
-      const expRows = state.expenseRecords.map(e => ({
-        ID: e.id, Category: e.category, Title: e.title, Party: e.party,
-        Amount: e.amount, Mode: e.mode, Date: e.date, Bill: e.billName || ""
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expRows), "Expenses");
+      XLSX.writeFile(wb, "Sri_Maruthi_School_ERP_Report.xlsx");
+    }
 
-      const gpsAttRows = (state.teacherAttendanceLogs || []).map(l => ({
-        ID: l.id, Date: l.date, Time: l.time, StaffName: l.teacherName,
-        Class: l.assignedClass || "", PunchType: l.punchType,
-        LocationStatus: l.locationStatus, Latitude: l.latitude, Longitude: l.longitude,
-        EnteredBy: l.enteredBy || ""
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gpsAttRows), "Staff_GPS_Attendance");
+    let lastKnownTodayISO = getTodayISO();
+    setInterval(() => {
+      const nowToday = getTodayISO();
+      const dTimeEl = document.getElementById("liveDateTimeBadge");
+      if (dTimeEl) {
+        const { dateStr, timeStr } = getCurrentDateTimeStamp();
+        dTimeEl.textContent = `📅 ${dateStr} • ${timeStr}`;
+      }
+      if (nowToday !== lastKnownTodayISO) {
+        const prevToday = lastKnownTodayISO;
+        lastKnownTodayISO = nowToday;
+        if (!session || session.role !== "admin" || attDate === prevToday) {
+          attDate = nowToday;
+        }
+        staffAttSelectedDate = nowToday;
+        staffAttSelectedMonth = nowToday.slice(0, 7);
+        if (session && currentTab === "attendance") {
+          render();
+        }
+      }
+    }, 1000);
 
-      XLSX.writeFile(wb, "Sri_Maruthi_School_ERP_Full_Report.xlsx");
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
     }
   </script>
 </body>

@@ -1,14 +1,11 @@
-# Sri Maruthi Pre Primary School ERP (Frontend + Backend)
+# Sri Maruthi English Medium Pre Primary School ERP (GitHub + Supabase)
 
-## Included Features
-1. **Separate Logins (`index.html`)**:
-   - Dedicated **Admin Login** (`admin` / `admin123`)
-   - Dedicated **Teacher Login** (`teacher` / `teacher123` or `teacher2` / `teacher123`)
-   - Dedicated **Student Login** (Student ID such as `202601` / password `202601`)
-2. **Admin Control — Show / Hide Permissions**:
-   - Admin can toggle **Show / Hide** for any sidebar module for Teachers and Students, plus control whether teachers can edit progress cards or delete records and whether students can view fees/marks.
-3. **Live Editable & Formatted Progress Card**:
-   - Edit marks (FA-1..4, SA-1..2, Oral), remarks, student details, and attendance live with automatic total, percentage & grade calculation.
-   - Format layout live: Report Title, Theme Color, Font Size (`Compact` / `Normal` / `Large`), Show/Hide FA/SA/Oral/Remarks/Signatures, and print/save **A4 Landscape PDF**.
-4. **Backend (`backend/server.js` + `backend/supabase_schema.sql`)**:
-   - Run `npm start` to run the Node.js backend server (`http://localhost:3000`) with `/api/erp-state` persistence and Supabase cloud sync.
+## Included Files
+- `index.html` — Complete ERP application (with `sms:+91XXXXXXXXXX?body=...` links, immediate Absent SMS to parent phone, Fees Reminder SMS for selected student only, Admin Control permissions, and Student Age field).
+- `supabase_schema.sql` — SQL schema for `public.school_erp_store` and Row Level Security policies.
+- `server.js` & `package.json` — Optional local/Node server for file persistence if running locally.
+
+## Quick Setup (GitHub Pages + Supabase)
+1. Run `supabase_schema.sql` inside your Supabase SQL Editor and create a public storage bucket named `school-media` if needed.
+2. Upload `index.html` to your GitHub repository and enable GitHub Pages.
+3. Open `index.html`, log in as Admin, verify Supabase URL & Anon Key in `Cloud & Login Settings`, and save.

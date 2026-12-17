@@ -1,11 +1,7 @@
-# Sri Maruthi English Medium Pre Primary School ERP (GitHub + Supabase)
+# Sri Maruthi English Medium Pre Primary School — ERP Bundle
 
-## Included Files
-- `index.html` — Complete ERP application (with `sms:+91XXXXXXXXXX?body=...` links, immediate Absent SMS to parent phone, Fees Reminder SMS for selected student only, Admin Control permissions, and Student Age field).
-- `supabase_schema.sql` — SQL schema for `public.school_erp_store` and Row Level Security policies.
-- `server.js` & `package.json` — Optional local/Node server for file persistence if running locally.
-
-## Quick Setup (GitHub Pages + Supabase)
-1. Run `supabase_schema.sql` inside your Supabase SQL Editor and create a public storage bucket named `school-media` if needed.
-2. Upload `index.html` to your GitHub repository and enable GitHub Pages.
-3. Open `index.html`, log in as Admin, verify Supabase URL & Anon Key in `Cloud & Login Settings`, and save.
+Includes:
+- **Self-contained `index.html`** with Admin, Teacher, and Student portals.
+- **Live Photo + GPS Staff Attendance**: Teachers capture a live photo and school GPS location in **✅ Attendance & Report**, automatically syncing to **Admin Login**, with **Date-wise and Month-wise Staff GPS Photo Location Attendance Report PDF** download.
+- **Fees, Income, Expenses, Bills & PDF Reports**: Consolidated ledgers, bill previews, Excel export/import, and printable A4 PDF reports.
+- **Node.js Backend (`server.js`) & Supabase Schema (`supabase_schema.sql`)**: Optional local JSON persistence and Supabase cloud sync.

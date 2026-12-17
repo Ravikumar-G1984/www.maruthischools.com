@@ -1,0 +1,15 @@
+SRI MARUTHI ENGLISH MEDIUM PRE PRIMARY SCHOOL — QUICK START
+======================================================================
+1. Extract the ZIP archive into a folder.
+2. Open index.html directly in any modern browser OR run:
+     npm install
+     npm start
+   and open http://localhost:3000
+3. Staff GPS Photo Location Attendance Report (Date & Month Wise PDF):
+   - Open "✅ Attendance & Report".
+   - In the "📍📸 Staff GPS Photo Location Attendance Report (Date & Month Wise PDF)" card,
+     choose "Date-Wise Report" (pick a Date) or "Month-Wise Report" (pick a Month),
+     optionally filter by Staff Member, and click "📄 Download Staff GPS Attendance PDF".
+4. Default Admin Login:
+   - Username: admin
+   - Password: admin123

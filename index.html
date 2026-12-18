@@ -1801,19 +1801,21 @@
           return;
         }
       } else {
-        const sid = u.toLowerCase();
-        const pInput = p.trim();
-        const s = state.students.find(x => {
-          const uVal = String(x.username || "").trim().toLowerCase();
-          const idVal = String(x.id || "").trim().toLowerCase();
-          const phoneVal = String(x.phone || "").trim().toLowerCase();
-          const admVal = String(x.admissionNo || "").trim().toLowerCase();
-          const rollVal = String(x.rollNo || "").trim().toLowerCase();
-          const userMatch = (uVal && uVal === sid) || (idVal && idVal === sid) || (phoneVal && phoneVal === sid) || (admVal && admVal === sid) || (rollVal && rollVal === sid);
+        const cleanUser = String(u || "").replace(/\s+/g, "").toLowerCase();
+        const cleanPass = String(p || "").trim();
+        const passMatch = (x) => {
           const pRaw = (x.password !== undefined && x.password !== null && String(x.password).trim() !== "") ? String(x.password).trim() : String(x.id || "").trim();
-          const pMatch = pRaw === pInput || pRaw.toLowerCase() === pInput.toLowerCase();
-          return userMatch && pMatch;
-        });
+          return pRaw === cleanPass || pRaw.toLowerCase() === cleanPass.toLowerCase();
+        };
+        const normStr = (v) => String(v || "").replace(/\s+/g, "").toLowerCase();
+        // Priority 1: Exact match on Username set in Student Login Manager (prevents opening another student)
+        let s = state.students.find(x => normStr(x.username) && normStr(x.username) === cleanUser && passMatch(x));
+        // Priority 2: Exact match on Student ID
+        if (!s) s = state.students.find(x => normStr(x.id) && normStr(x.id) === cleanUser && passMatch(x));
+        // Priority 3: Exact match on Admission No / Roll No
+        if (!s) s = state.students.find(x => ((normStr(x.admissionNo) && normStr(x.admissionNo) === cleanUser) || (normStr(x.rollNo) && normStr(x.rollNo) === cleanUser)) && passMatch(x));
+        // Priority 4: Phone number fallback (only when both phone and password match)
+        if (!s) s = state.students.find(x => normStr(x.phone) && normStr(x.phone) === cleanUser && passMatch(x));
         if (s) {
           session = { role: "student", name: s.name, studentId: s.id, className: s.className };
           progressStudentId = s.id;
@@ -3056,8 +3058,8 @@
       const existing = state.students.find(s => s.id === id);
       const rec = {
         id,
-        username: id,
-        password: (fd.get("password") || (existing && existing.password) || id).trim(),
+        username: (existing && existing.username ? existing.username : id),
+        password: (existing && existing.password ? existing.password : id),
         rollNo: (fd.get("rollNo") || id).trim(),
         admissionNo: (fd.get("admissionNo") || ("ADM-" + Date.now().toString().slice(-4))).trim(),
         admissionDate: fd.get("admissionDate") || "2026-12-12",
@@ -3125,7 +3127,7 @@
           <div class="fg"><label>Parent Mobile</label><input name="phone" value="${stu.phone || ""}" /></div>
           <div class="fg full"><label>Present Address</label><input name="presentAddress" value="${stu.presentAddress || ""}" /></div>
           <div class="fg full"><label>Permanent Address</label><input name="permanentAddress" value="${stu.permanentAddress || ""}" /></div>
-          <div class="fg"><label>Student Login Password</label><input name="password" value="${stu.password || stu.id}" /></div>
+          
           <div class="fg"><label>Total School Fee (₹)</label><input type="number" name="totalFee" value="${Number(stu.totalFee||0)}" /></div>
           <div class="fg"><label>Paid School Fee (₹)</label><input type="number" name="paidFee" value="${Number(stu.paidFee||0)}" /></div>
           <div class="fg"><label>Total Van Fee (₹)</label><input type="number" name="vanFee" value="${Number(stu.vanFee||0)}" /></div>
@@ -3168,7 +3170,7 @@
           permanentAddress: (fd.get("permanentAddress") || "").trim(),
           className: fd.get("className") || s.className,
           phone: (fd.get("phone") || "").trim(),
-          password: (fd.get("password") || s.password || s.id).trim(),
+          
           totalFee: Number(fd.get("totalFee") || 0),
           paidFee: Number(fd.get("paidFee") || 0),
           vanFee: Number(fd.get("vanFee") || 0),
@@ -3716,9 +3718,11 @@
         if (s.id !== stuId) return s;
         return Object.assign({}, s, { username: newUser, password: newPass });
       });
+      persistLocalFast(state);
       autoSave();
       pushToCloudNow().catch(() => {});
-      alert(`Login credentials saved for ID ${stuId}!\nUsername: ${newUser}\nPassword: ${newPass}`);
+      render();
+      alert(`Login credentials saved & synced for Website and Mobile App!\nID: ${stuId}\nUsername: ${newUser}\nPassword: ${newPass}`);
     }
 
     function sendStudentLoginSms(stuId) {
@@ -3906,7 +3910,7 @@
             <div class="card-hdr"><h3>➕ Add New Student (Admission Form)</h3></div>
             <form onsubmit="addAdmission(event)" class="form-grid">
               <div class="fg"><label>Student ID *</label><input name="id" placeholder="e.g. 202680" required /></div>
-              <div class="fg"><label>Student Password</label><input name="password" placeholder="Default: Student ID" /></div>
+              
               <div class="fg"><label>Roll No</label><input name="rollNo" placeholder="e.g. 80" /></div>
               <div class="fg"><label>Admission No</label><input name="admissionNo" placeholder="ADM-2026-080" /></div>
               <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="2026-12-12" /></div>
@@ -4148,7 +4152,7 @@
             <div class="card-hdr"><h3>New Student Admission Form</h3></div>
             <form onsubmit="addAdmission(event)" class="form-grid">
               <div class="fg"><label>Student ID *</label><input name="id" placeholder="e.g. 202680" required /></div>
-              <div class="fg"><label>Student Password</label><input name="password" placeholder="Default: Student ID" /></div>
+              
               <div class="fg"><label>Roll No</label><input name="rollNo" placeholder="e.g. 80" /></div>
               <div class="fg"><label>Admission No</label><input name="admissionNo" placeholder="ADM-2026-080" /></div>
               <div class="fg"><label>Admission Date</label><input type="date" name="admissionDate" value="2026-12-12" /></div>

@@ -1701,7 +1701,11 @@
         },
         body: JSON.stringify(bodyPayload)
       });
-      if (!res.ok) throw new Error("Supabase write failed");
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => "");
+        setBadge("Server Saved • Check Supabase RLS", "b-amber");
+        throw new Error("Supabase write failed: " + res.status + " " + errTxt);
+      }
       setBadge("Saved to Server & Cloud ✓", "b-green");
       return true;
     }

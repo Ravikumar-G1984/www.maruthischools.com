@@ -17,3 +17,7 @@ create policy "allow_anon_insert" on public.school_erp_store
 drop policy if exists "allow_anon_update" on public.school_erp_store;
 create policy "allow_anon_update" on public.school_erp_store
   for update using (true) with check (true);
+
+drop policy if exists "allow_anon_delete" on public.school_erp_store;
+create policy "allow_anon_delete" on public.school_erp_store
+  for delete using (true);

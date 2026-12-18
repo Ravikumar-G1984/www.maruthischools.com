@@ -1,7 +1,7 @@
 {
   "name": "sri-maruthi-school-erp",
-  "version": "5.1.0",
-  "description": "Sri Maruthi English Medium Pre Primary School ERP with Supabase cloud sync, Excel bulk upload, Staff Live Photo + GPS Attendance, Date & Month-wise Staff GPS Photo Attendance PDF Report, and All Income & Expense PDF reports.",
+  "version": "1.0.0",
+  "description": "Sri Maruthi English Medium Pre Primary School ERP Online",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

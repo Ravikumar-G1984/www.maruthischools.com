@@ -6,26 +6,14 @@ create table if not exists public.school_erp_store (
 
 alter table public.school_erp_store enable row level security;
 
-drop policy if exists "Allow anon read/write school_erp_store" on public.school_erp_store;
-create policy "Allow anon read/write school_erp_store"
-  on public.school_erp_store
-  for all
-  to anon, authenticated
-  using (true)
-  with check (true);
+drop policy if exists "allow_anon_select" on public.school_erp_store;
+create policy "allow_anon_select" on public.school_erp_store
+  for select using (true);
 
-insert into storage.buckets (id, name, public)
-values ('school-media', 'school-media', true)
-on conflict (id) do nothing;
+drop policy if exists "allow_anon_insert" on public.school_erp_store;
+create policy "allow_anon_insert" on public.school_erp_store
+  for insert with check (true);
 
-drop policy if exists "Public read school-media" on storage.objects;
-create policy "Public read school-media"
-  on storage.objects for select
-  to anon, authenticated
-  using (bucket_id = 'school-media');
-
-drop policy if exists "Public upload school-media" on storage.objects;
-create policy "Public upload school-media"
-  on storage.objects for insert
-  to anon, authenticated
-  with check (bucket_id = 'school-media');
+drop policy if exists "allow_anon_update" on public.school_erp_store;
+create policy "allow_anon_update" on public.school_erp_store
+  for update using (true) with check (true);

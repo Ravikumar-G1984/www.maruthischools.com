@@ -975,118 +975,7 @@
       return `<span class="avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.max(10,Math.round(sz*0.28))}px;">${initials(name)}</span>`;
     }
 
-    function directOpenStudentLogin(studentId) {
-      if (!session || session.role !== "admin") return;
-      const stu = (state.students || []).find(s => s.id === studentId);
-      if (!stu) return alert("Student record not found.");
-      stopTeacherLiveCamera();
-      session = {
-        role: "student",
-        name: stu.name,
-        studentId: stu.id,
-        className: stu.className,
-        impersonatedByAdmin: true
-      };
-      progressStudentId = stu.id;
-      individualFeeStudentId = stu.id;
-      document.getElementById("roleBadge").textContent = `${session.name} (STUDENT • Admin Direct)`;
-      const allowedTabs = getAllowedTabsForCurrentRole();
-      const targetTab = allowedTabs.some(t => t.id === "examresult") ? "examresult" : (allowedTabs[0] ? allowedTabs[0].id : "dashboard");
-      switchTab(targetTab);
-    }
-
-    function directOpenEmployeeLogin(staffId) {
-      if (!session || session.role !== "admin") return;
-      const st = (state.staffList || []).find(x => x.id === staffId);
-      if (!st) return alert("Employee / Staff record not found.");
-      stopTeacherLiveCamera();
-      session = {
-        role: "teacher",
-        staffId: st.id,
-        username: st.username || st.id,
-        name: st.name,
-        designation: st.role || "Teacher",
-        phone: st.phone || "",
-        photo: st.photo || "",
-        assignedClass: st.assignedClass || "ALL",
-        impersonatedByAdmin: true
-      };
-      teacherAttSelectedClass = (st.assignedClass && st.assignedClass !== "ALL") ? st.assignedClass : (getClassOptions()[0] || "");
-      teacherAttStep = "select";
-      document.getElementById("roleBadge").textContent = `${session.name} (TEACHER • Admin Direct)`;
-      const allowedTabs = getAllowedTabsForCurrentRole();
-      const targetTab = allowedTabs.some(t => t.id === "dashboard") ? "dashboard" : (allowedTabs[0] ? allowedTabs[0].id : "attendance");
-      switchTab(targetTab);
-    }
-
-    function renderAdminDashboardDirectLoginSearch() {
-      if (!session || session.role !== "admin") return "";
-      const q = String(adminQuickSearchQuery || "").toLowerCase().trim();
-      const studentMatches = (adminQuickSearchType === "EMPLOYEE") ? [] : (state.students || []).filter(s => {
-        if (!q) return true;
-        return [s.id, s.rollNo, s.admissionNo, s.name, s.fatherName, s.className, s.phone, s.username]
-          .map(v => String(v || "").toLowerCase()).join(" ").includes(q);
-      });
-      const employeeMatches = (adminQuickSearchType === "STUDENT") ? [] : (state.staffList || []).filter(st => {
-        if (!q) return true;
-        return [st.id, st.name, st.role, st.assignedClass, st.phone, st.username]
-          .map(v => String(v || "").toLowerCase()).join(" ").includes(q);
-      });
-
-      const showResults = q.length > 0 || adminQuickSearchType !== "ALL";
-      const stuPreview = showResults ? studentMatches.slice(0, 6) : [];
-      const empPreview = showResults ? employeeMatches.slice(0, 6) : [];
-
-      return `
-        <div class="admin-quick-search-card">
-          <div class="card-hdr" style="margin-bottom:10px;">
-            <div>
-              <h3 style="color:#1e3a8a;font-size:16px;">🔎 Admin Quick Search &amp; Direct Login (Students &amp; Employees)</h3>
-              <p style="font-size:12px;color:#475569;">Search any Student or Employee by Name, ID, Class, Role or Mobile and open their login directly with one click.</p>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm ${adminQuickSearchType==="ALL"?"btn-primary":"btn-outline"}" onclick="adminQuickSearchType='ALL';render();">All (${(state.students||[]).length + (state.staffList||[]).length})</button>
-              <button type="button" class="btn btn-sm ${adminQuickSearchType==="STUDENT"?"btn-amber-solid":"btn-outline"}" onclick="adminQuickSearchType='STUDENT';render();">🎓 Students (${(state.students||[]).length})</button>
-              <button type="button" class="btn btn-sm ${adminQuickSearchType==="EMPLOYEE"?"btn-accent":"btn-outline"}" onclick="adminQuickSearchType='EMPLOYEE';render();">👩‍🏫 Employees (${(state.staffList||[]).length})</button>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="text" value="${adminQuickSearchQuery}" placeholder="Search Student or Employee name, ID, class, role, phone..." oninput="adminQuickSearchQuery=this.value;render();" style="flex:1 1 280px;background:#fff;" />
-            ${adminQuickSearchQuery ? `<button type="button" class="btn btn-outline btn-sm" onclick="adminQuickSearchQuery='';render();">✕ Clear</button>` : ""}
-          </div>
-
-          ${showResults ? `
-            <div style="margin-top:10px;">
-              ${stuPreview.map(s => `
-                <div class="admin-search-result-item">
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    ${avatarHtml(s.photo, s.name, 38)}
-                    <div>
-                      <span class="badge b-amber" style="margin-right:6px;">STUDENT</span>
-                      <strong>${s.name}</strong> <span style="font-size:12px;color:#64748b;">(ID: ${s.id} • Class: ${s.className} • ${s.phone || "-"})</span>
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-amber-solid btn-sm" onclick="directOpenStudentLogin('${s.id}')">🚀 Direct Student Login</button>
-                </div>`).join("")}
-
-              ${empPreview.map(st => `
-                <div class="admin-search-result-item">
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    ${avatarHtml(st.photo, st.name, 38)}
-                    <div>
-                      <span class="badge b-green" style="margin-right:6px;">EMPLOYEE</span>
-                      <strong>${st.name}</strong> <span style="font-size:12px;color:#64748b;">(${st.role || "Staff"} • Class: ${st.assignedClass || "-"} • ${st.phone || "-"})</span>
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-accent btn-sm" onclick="directOpenEmployeeLogin('${st.id}')">🚀 Direct Employee Login</button>
-                </div>`).join("")}
-
-              ${(!stuPreview.length && !empPreview.length) ? `<div style="margin-top:10px;font-size:12.5px;color:#64748b;">No matching Student or Employee found for "${adminQuickSearchQuery}".</div>` : ""}
-            </div>
-          ` : ""}
-        </div>`;
-    }
+    
 
     function ensureStudentMarks(stu) {
       const def = makeDefaultMarks();
@@ -1412,7 +1301,7 @@
           }
         }
       });
-      merged.students = Array.from(stuMap.values());
+      merged.students = deduplicateStudentsList(Array.from(stuMap.values()));
       const delClasses = Array.from(new Set([
         ...(loc.deletedClasses || []),
         ...(rem.deletedClasses || [])
@@ -1430,6 +1319,39 @@
       });
       merged.classes = uniqueClasses.length ? uniqueClasses : ["NURSERY", "LKG", "UKG"];
       return merged;
+    }
+
+    
+    function deduplicateStudentsList(studentsArr) {
+      if (!Array.isArray(studentsArr)) return [];
+      const seen = new Map();
+      const scoreStu = (s) => {
+        let sc = 0;
+        if (s.photo) sc += 20;
+        if (s.phone) sc += 5;
+        if (s.fatherName) sc += 5;
+        if (s.admissionNo) sc += 5;
+        sc += Number(s.paidFee || 0) / 1000;
+        sc += Number(s.vanPaid || 0) / 1000;
+        sc += Number(s.updatedAt || 0) / 1e13;
+        return sc;
+      };
+      studentsArr.forEach(s => {
+        if (!s || !s.id) return;
+        const idKey = String(s.id).trim().toLowerCase();
+        const nameKey = normalizePersonNameForMatch(s.name || "");
+        const clsKey = normalizeClassName(s.className || "");
+        const key = nameKey ? `${nameKey}__${clsKey}` : `id__${idKey}`;
+        if (!seen.has(key)) {
+          seen.set(key, s);
+        } else {
+          const prev = seen.get(key);
+          if (scoreStu(s) >= scoreStu(prev)) {
+            seen.set(key, Object.assign({}, prev, s, { id: prev.id }));
+          }
+        }
+      });
+      return Array.from(seen.values());
     }
 
     function normalizeState(raw) {
@@ -1467,7 +1389,7 @@
       const delStuNormSet = new Set(m.deletedStudentIds);
       if (!Array.isArray(m.students)) m.students = [];
       m.students = m.students.filter(s => s && !delStuNormSet.has(String(s.id)));
-      m.students = m.students.map(s => Object.assign({}, s, {
+      m.students = deduplicateStudentsList(m.students).map(s => Object.assign({}, s, {
         username: String((s.username !== undefined && s.username !== null && String(s.username).trim() !== "") ? s.username : s.id).trim(),
         password: String((s.password !== undefined && s.password !== null && String(s.password).trim() !== "") ? s.password : s.id).trim(),
         gender: s.gender || "Female",
@@ -2913,122 +2835,6 @@
       return state.expenseRecords.reduce((a,e)=>a+Number(e.amount||0),0);
     }
 
-    function resetAdmissionStudentsReport() {
-      if (!session || session.role !== "admin") return alert("Only Admin can reset Admission Students reports.");
-      if (!confirm("Reset Admission Students records & clear all admitted students? (Admission Students Report will be reset)")) return;
-      state.students = [];
-      state.attendanceByDate = {};
-      state.feeTransactions = [];
-      autoSave();
-      pushToCloudNow().catch(() => {});
-      render();
-      alert("Admission Students & Admission Reports reset successfully!");
-    }
-
-    function resetFeesEntryReports() {
-      if (!session || session.role !== "admin") return alert("Only Admin can reset Fees Entry Reports.");
-      if (!confirm("Reset all Fees Entry Reports (fee receipts, paid/van fee totals, income & expense report entries)?")) return;
-      state.feeTransactions = [];
-      state.incomeRecords = [];
-      state.expenseRecords = [];
-      state.students = (state.students || []).map(s => Object.assign({}, s, {
-        paidFee: 0,
-        vanPaid: 0
-      }));
-      autoSave();
-      pushToCloudNow().catch(() => {});
-      render();
-      alert("Fees Entry Reports reset successfully!");
-    }
-
-    function resetExamsMarksEntryReports() {
-      if (!session || session.role !== "admin") return alert("Only Admin can reset Exams Marks Entry Reports.");
-      if (!confirm("Reset all Exams Marks Entry Reports across all subjects & exams for all students?")) return;
-      state.students = (state.students || []).map(s => Object.assign({}, s, {
-        marks: makeDefaultMarks()
-      }));
-      autoSave();
-      pushToCloudNow().catch(() => {});
-      render();
-      alert("Exams Marks Entry Reports reset successfully!");
-    }
-
-    function handleDashboardInstantExcelUpload(input) {
-      const file = input.files && input.files[0];
-      if (!file || typeof XLSX === "undefined") return;
-      const statusEl = document.getElementById("dashExcelInstantStatus");
-      if (statusEl) statusEl.textContent = `Uploading & updating from "${file.name}"...`;
-      const reader = new FileReader();
-      reader.onload = async ev => {
-        try {
-          const data = new Uint8Array(ev.target.result);
-          const wb = XLSX.read(data, { type: "array" });
-          let totalUpdated = 0, totalAdded = 0, totalTx = 0, totalMarks = 0;
-
-          wb.SheetNames.forEach(sheetName => {
-            const sheet = wb.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(sheet);
-            const res = applyExcelBulkUpdate(rows, { applyToAllStudents: false });
-            totalUpdated += res.updatedCount;
-            totalAdded += res.addedCount;
-            totalTx += res.txAdded;
-            totalMarks += res.marksUpdated;
-          });
-
-          persistLocalFast(state);
-          await pushToCloudNow().catch(() => {});
-          render();
-          const summaryMsg = `"${file.name}" uploaded — updated immediately! (${totalAdded} new admissions, ${totalUpdated} student records, ${totalTx} fee entries, ${totalMarks} marks rows)`;
-          const afterStatusEl = document.getElementById("dashExcelInstantStatus");
-          if (afterStatusEl) afterStatusEl.textContent = summaryMsg;
-          alert(summaryMsg);
-        } catch (err) {
-          alert("Error reading Excel file: " + err.message);
-        } finally {
-          input.value = "";
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function renderAdminDashboardResetAndExcelBox() {
-      if (!session || session.role !== "admin") return "";
-      return `
-        <div class="card" style="border-top:4px solid #dc2626;background:#fffaf9;">
-          <div class="card-hdr">
-            <div>
-              <h3 style="color:#991b1b;">🔄 Admin Reset Reports &amp; Instant Excel File Upload</h3>
-              <p style="font-size:12.5px;color:#475569;">Reset separate reports on demand or upload an Excel file to update Admissions, Fees, and Exam Marks immediately.</p>
-            </div>
-            <span class="badge b-red">Admin Dashboard Controls</span>
-          </div>
-
-          <div class="grid-2" style="align-items:stretch;">
-            <div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:14px;">
-              <div style="font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:10px;">Separate Report Reset Buttons</div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-danger btn-sm" onclick="resetAdmissionStudentsReport()">🗑 Reset Admission Students</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="resetFeesEntryReports()">💳 Reset Fees Entry Reports</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="resetExamsMarksEntryReports()">📝 Reset Exams Marks Entry Reports</button>
-              </div>
-            </div>
-
-            <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:14px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <label for="dashInstantExcelInput" style="font-size:12.5px;font-weight:700;color:#0f766e;margin:0;">📤 Upload Excel File (Updates Immediately)</label>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="downloadSampleExcelTemplate()">⬇ Admission Template</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="downloadFeesUploadTemplateExcel()">⬇ Fees Template</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="downloadMarksUploadTemplateExcel()">⬇ Marks Template</button>
-                </div>
-              </div>
-              <input id="dashInstantExcelInput" type="file" accept=".xlsx,.xls,.csv" onchange="handleDashboardInstantExcelUpload(this)" style="background:#fff;" />
-              <div id="dashExcelInstantStatus" style="font-size:12px;color:#0f766e;margin-top:6px;font-weight:600;">Choose an Excel (.xlsx / .xls / .csv) file — data updates right away.</div>
-            </div>
-          </div>
-        </div>`;
-    }
-
     function viewHomeAndDashboard() {
       const isTeacher = session && session.role === "teacher";
       const isStudent = session && session.role === "student";
@@ -3042,10 +2848,8 @@
       const homeImg = state.school.homePhoto || EMBEDDED_HOME_PHOTO;
 
       return `
-        ${isAdmin ? renderAdminDashboardDirectLoginSearch() : ""}
-        ${isAdmin ? renderAdminDashboardResetAndExcelBox() : ""}
-
-        <div class="card">
+        
+                <div class="card">
           <div class="card-hdr">
             <div style="display:flex;align-items:center;gap:12px;">
               <img src="${state.school.logo || EMBEDDED_LOGO}" style="width:56px;height:56px;border-radius:10px;object-fit:contain;background:transparent;" alt="School Logo" />
@@ -3267,7 +3071,11 @@
     function getFilteredAdmissionStudents() {
       const q = String(studentSearchQuery || "").toLowerCase().trim();
       const clsFilter = String(filterClass || "ALL").toUpperCase().trim();
-      return (state.students || []).filter(s => {
+      return deduplicateStudentsList(state.students || []).filter(s => {
+        if (studentLetterFilter && studentLetterFilter !== "ALL") {
+          const firstCh = String(s.name || "").trim().charAt(0).toUpperCase();
+          if (firstCh !== studentLetterFilter) return false;
+        }
         if (clsFilter !== "ALL" && String(s.className || "").toUpperCase().trim() !== clsFilter) return false;
         if (!q) return true;
         const hay = [
@@ -3899,6 +3707,278 @@
       return tabsHtml + viewAllStudentsRegister();
     }
 
+
+    function normalizePersonNameForMatch(raw) {
+      return String(raw || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0C80-\u0CFF\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function nameTokenSimilarity(a, b) {
+      const ta = new Set(normalizePersonNameForMatch(a).split(" ").filter(Boolean));
+      const tb = new Set(normalizePersonNameForMatch(b).split(" ").filter(Boolean));
+      if (!ta.size || !tb.size) return 0;
+      let inter = 0;
+      ta.forEach(t => { if (tb.has(t)) inter++; });
+      return (2 * inter) / (ta.size + tb.size);
+    }
+
+    function findStudentByNameSafe(rawName, classNameHint) {
+      const norm = normalizePersonNameForMatch(rawName);
+      if (!norm) return null;
+      const clsNorm = normalizeClassName(classNameHint || "");
+      const pool = (state.students || []);
+
+      if (clsNorm && clsNorm !== "ALL") {
+        const exactCls = pool.find(s => normalizePersonNameForMatch(s.name) === norm && normalizeClassName(s.className) === clsNorm);
+        if (exactCls) return exactCls;
+      }
+      const exact = pool.find(s => normalizePersonNameForMatch(s.name) === norm);
+      if (exact) return exact;
+
+      const sortedNorm = norm.split(" ").sort().join(" ");
+      const sortedMatch = pool.find(s => normalizePersonNameForMatch(s.name).split(" ").sort().join(" ") === sortedNorm);
+      if (sortedMatch) return sortedMatch;
+
+      let best = null, bestScore = 0;
+      pool.forEach(s => {
+        const score = nameTokenSimilarity(s.name, rawName);
+        if (score > bestScore) { bestScore = score; best = s; }
+      });
+      return bestScore >= 0.8 ? best : null;
+    }
+
+    function applyUnifiedStudentExcelRows(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        return { updated: 0, added: 0, marks: 0, fees: 0, creds: 0, att: 0, mismatches: [] };
+      }
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const actor = session ? `${session.name} (${session.role.toUpperCase()})` : "Admin";
+      const examList = getExamTypesList();
+      let updated = 0, added = 0, marks = 0, fees = 0, creds = 0, att = 0;
+      const mismatches = [];
+
+      rows.forEach((r, idx) => {
+        const rawName = String(
+          r.StudentName ?? r.student_name ?? r.Name ?? r.name ?? r.FullName ?? ""
+        ).trim();
+        if (!rawName) return;
+
+        const clsRaw = String(r.Class ?? r.className ?? r.class ?? "").trim();
+        let stu = findStudentByNameSafe(rawName, clsRaw);
+
+        if (!stu) {
+          const newId = String(202600 + (state.students.length + idx + 1));
+          stu = {
+            id: newId,
+            username: newId,
+            password: newId,
+            rollNo: String(idx + 1).padStart(2, "0"),
+            admissionNo: "ADM-" + newId,
+            admissionDate: todayStr,
+            name: rawName,
+            fatherName: String(r.FatherName ?? r.fatherName ?? r.Father ?? "").trim(),
+            gender: String(r.Gender ?? r.gender ?? "Female").trim(),
+            caste: String(r.Caste ?? r.caste ?? "").trim(),
+            aadharNo: String(r.AadharCardNo ?? r.AadharNo ?? r.aadharNo ?? "").trim(),
+            presentAddress: String(r.PresentAddress ?? r.presentAddress ?? "").trim(),
+            permanentAddress: String(r.PermanentAddress ?? r.permanentAddress ?? "").trim(),
+            className: normalizeClassName(clsRaw) || "NURSERY",
+            phone: String(r.Phone ?? r.phone ?? r.Mobile ?? "").trim(),
+            totalFee: 10000, paidFee: 0, vanFee: 0, vanPaid: 0,
+            totalDays: 140, presentDays: 0, photo: "",
+            status: "Active",
+            marks: makeDefaultMarks()
+          };
+          state.deletedStudentIds = (state.deletedStudentIds || []).filter(x => String(x) !== String(newId));
+          state.students.push(stu);
+          added += 1;
+        } else {
+          if (normalizePersonNameForMatch(stu.name) !== normalizePersonNameForMatch(rawName)) {
+            mismatches.push(`Excel "${rawName}" matched to "${stu.name}"`);
+          }
+          updated += 1;
+        }
+
+        if (clsRaw) stu.className = normalizeClassName(clsRaw);
+        if (r.FatherName || r.Father) stu.fatherName = String(r.FatherName ?? r.Father).trim();
+        if (r.Gender) stu.gender = String(r.Gender).trim();
+        if (r.Caste) stu.caste = String(r.Caste).trim();
+        if (r.AadharCardNo || r.AadharNo) stu.aadharNo = String(r.AadharCardNo ?? r.AadharNo).trim();
+        if (r.Phone || r.Mobile) stu.phone = String(r.Phone ?? r.Mobile).trim();
+        if (r.PresentAddress) stu.presentAddress = String(r.PresentAddress).trim();
+        if (r.PermanentAddress) stu.permanentAddress = String(r.PermanentAddress).trim();
+        if (r.RollNo) stu.rollNo = String(r.RollNo).trim();
+        if (r.AdmissionNo) stu.admissionNo = String(r.AdmissionNo).trim();
+        if (r.Status) stu.status = String(r.Status).trim();
+
+        const prevPaid = Number(stu.paidFee || 0);
+        const prevVanPaid = Number(stu.vanPaid || 0);
+        const nextTotal = parseNumOrDefault(r.TotalFee ?? r.TotalSchoolFee ?? r.SchoolFee, Number(stu.totalFee || 10000));
+        const nextPaid = parseNumOrDefault(r.PaidFee ?? r.PaidSchoolFee, prevPaid);
+        const nextVanFee = parseNumOrDefault(r.VanFee ?? r.TotalVanFee, Number(stu.vanFee || 0));
+        const nextVanPaid = parseNumOrDefault(r.VanPaid ?? r.PaidVanFee, prevVanPaid);
+        stu.totalFee = nextTotal;
+        stu.paidFee = nextPaid;
+        stu.vanFee = nextVanFee;
+        stu.vanPaid = nextVanPaid;
+        const payDate = String(r.FeeDate ?? r.Date ?? todayStr).trim();
+        const payMode = String(r.Mode ?? r.PaymentMode ?? "Excel").trim();
+        if (nextPaid > prevPaid) {
+          const diff = nextPaid - prevPaid;
+          state.feeTransactions.unshift({
+            id: "RCP-XLS-" + Date.now().toString().slice(-4) + "-" + idx,
+            receiptNo: "RCP-XLS-" + Date.now().toString().slice(-4) + "-" + idx,
+            studentId: stu.id, category: "School Fee", amount: diff,
+            mode: payMode, date: payDate, collectedBy: actor,
+            adminStatus: "Confirmed", confirmedBy: "Admin", notes: "Auto-updated from Student Details Excel"
+          });
+          fees += 1;
+        }
+        if (nextVanPaid > prevVanPaid) {
+          const vdiff = nextVanPaid - prevVanPaid;
+          state.feeTransactions.unshift({
+            id: "RCP-VAN-" + Date.now().toString().slice(-4) + "-" + idx,
+            receiptNo: "RCP-VAN-" + Date.now().toString().slice(-4) + "-" + idx,
+            studentId: stu.id, category: "Van Fee", amount: vdiff,
+            mode: payMode, date: payDate, collectedBy: actor,
+            adminStatus: "Confirmed", confirmedBy: "Admin", notes: "Auto-updated from Student Details Excel"
+          });
+          fees += 1;
+        }
+
+        const uVal = String(r.Username ?? r.username ?? r.StudentUsername ?? "").trim();
+        const pVal = String(r.Password ?? r.password ?? r.StudentPassword ?? "").trim();
+        if (uVal || pVal) {
+          if (uVal) stu.username = uVal;
+          if (pVal) stu.password = pVal;
+          creds += 1;
+        }
+
+        stu.marks = ensureStudentMarks(stu);
+        const allowedSubs = getSubjectsForClass(stu.className);
+        let didMark = false;
+        SUBJECTS.forEach(sub => {
+          if (!allowedSubs.includes(sub)) return;
+          examList.forEach(ex => {
+            const codeKey = ex.code.replace(/[^A-Za-z0-9]/g, "");
+            const baseVal = r[`${sub}_${codeKey}`] ?? r[`${sub} ${ex.code}`];
+            const wVal = r[`${sub}_${codeKey}_W`] ?? r[`${sub} ${ex.code} W`];
+            const oVal = r[`${sub}_${codeKey}_O`] ?? r[`${sub} ${ex.code} O`];
+            if (baseVal !== undefined && String(baseVal).trim() !== "") {
+              const tot = Number(baseVal) || 0;
+              if (isExamOralEnabled(ex)) {
+                const wPart = Math.min(ex.wMax, tot);
+                setStudentExamMarks(stu, sub, ex, "w", wPart);
+                setStudentExamMarks(stu, sub, ex, "o", Math.max(0, Math.min(ex.oMax, tot - wPart)));
+              } else {
+                setStudentExamMarks(stu, sub, ex, "w", tot);
+              }
+              didMark = true;
+            }
+            if (wVal !== undefined && String(wVal).trim() !== "") {
+              setStudentExamMarks(stu, sub, ex, "w", Number(wVal) || 0);
+              didMark = true;
+            }
+            if (oVal !== undefined && String(oVal).trim() !== "") {
+              setStudentExamMarks(stu, sub, ex, "o", Number(oVal) || 0);
+              didMark = true;
+            }
+          });
+        });
+        if (didMark) marks += 1;
+
+        if (r.TotalDays !== undefined && String(r.TotalDays).trim() !== "") {
+          stu.totalDays = Number(r.TotalDays) || stu.totalDays;
+          att += 1;
+        }
+        if (r.PresentDays !== undefined && String(r.PresentDays).trim() !== "") {
+          stu.presentDays = Number(r.PresentDays) || 0;
+          att += 1;
+        }
+        const attStatusRaw = String(r.AttendanceStatus ?? r.Attendance ?? "").trim();
+        if (attStatusRaw) {
+          const attDateStr = String(r.AttendanceDate ?? todayStr).trim();
+          if (!state.attendanceByDate) state.attendanceByDate = {};
+          if (!state.attendanceByDate[attDateStr]) state.attendanceByDate[attDateStr] = {};
+          const normSt = /^p/i.test(attStatusRaw) ? "Present" : (/^l/i.test(attStatusRaw) ? "On Leave" : (/^a/i.test(attStatusRaw) ? "Absent" : attStatusRaw));
+          state.attendanceByDate[attDateStr][stu.id] = normSt;
+          if (normSt === "Present") stu.presentDays = Number(stu.presentDays || 0) + 1;
+          att += 1;
+        }
+
+        stu.updatedAt = Date.now();
+      });
+
+      return { updated, added, marks, fees, creds, att, mismatches };
+    }
+
+    function handleSingleStudentDetailsExcelUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          const summary = { updated: 0, added: 0, marks: 0, fees: 0, creds: 0, att: 0, mismatches: [] };
+          wb.SheetNames.forEach(sheetName => {
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
+            const res = applyUnifiedStudentExcelRows(rows);
+            summary.updated += res.updated;
+            summary.added += res.added;
+            summary.marks += res.marks;
+            summary.fees += res.fees;
+            summary.creds += res.creds;
+            summary.att += res.att;
+            summary.mismatches.push(...res.mismatches);
+          });
+          persistLocalFast(state);
+          await pushToCloudNow().catch(() => {});
+          render();
+          const warnTxt = summary.mismatches.length ? `\nName Match Notes:\n- ${summary.mismatches.slice(0, 5).join("\n- ")}` : "";
+          alert(`Student Details Excel auto-updated!\n• New Students: ${summary.added}\n• Matched & Updated: ${summary.updated}\n• Exam Marks: ${summary.marks}\n• Fees Receipts: ${summary.fees}\n• Login Credentials: ${summary.creds}\n• Attendance: ${summary.att}${warnTxt}`);
+        } catch (err) {
+          alert("Error reading Excel file: " + err.message);
+        } finally {
+          input.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadSingleStudentDetailsTemplate() {
+      if (typeof XLSX === "undefined") return;
+      const sample = (state.students || []).map(s => ({
+        StudentName: s.name,
+        Class: s.className,
+        Gender: s.gender || "Female",
+        FatherName: s.fatherName || "",
+        Phone: s.phone || "",
+        TotalFee: Number(s.totalFee || 10000),
+        PaidFee: Number(s.paidFee || 0),
+        VanFee: Number(s.vanFee || 0),
+        VanPaid: Number(s.vanPaid || 0),
+        Username: s.username || s.id,
+        Password: s.password || s.id,
+        TotalDays: Number(s.totalDays || 140),
+        PresentDays: Number(s.presentDays || 0),
+        AttendanceDate: new Date().toISOString().slice(0, 10),
+        AttendanceStatus: "Present",
+        English_FA1: 22,
+        Kannada_FA1: 21,
+        Maths_FA1: 23,
+        EVS_FA1: 22,
+        Drawing_FA1: 24
+      }));
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Student_Details");
+      XLSX.writeFile(wb, "Sri_Maruthi_Unified_Student_Details_Template.xlsx");
+    }
+
     function viewAllStudentsRegister() {
       const allowDel = canDeleteCurrentRole();
       const filteredStudents = getFilteredAdmissionStudents();
@@ -3915,6 +3995,19 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="openStudentsSubTab('add')">➕ Add Student</button>
             </div>
           </div>
+
+          <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <strong style="color:#0f766e;font-size:13.5px;">📤 Single Excel File Upload (Students Details → Auto-Updates Students, Exam, Fees, Username/Password &amp; Attendance by Name — No ID Needed)</strong>
+              <div style="font-size:11.5px;color:#475569;">Name mismatch safe matching (ignores extra spaces, case &amp; initials order).</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="downloadSingleStudentDetailsTemplate()">⬇ Download Template</button>
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleSingleStudentDetailsExcelUpload(this)" style="width:auto;background:#fff;" />
+            </div>
+          </div>
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div style="flex:2 1 260px;">
               <label style="font-size:12px;font-weight:600;">🔍 Search Student (Name / ID / Roll / Adm No / Aadhar / Phone / Caste / Address)</label>
@@ -4004,26 +4097,7 @@
             </form>
           </div>
 
-          <div class="card">
-            <div class="card-hdr">
-              <h3>Bulk Student Excel Upload &amp; Export</h3>
-              <button class="btn btn-outline btn-sm" onclick="downloadSampleExcelTemplate()">⬇ Sample Excel</button>
-            </div>
-            <p style="font-size:13px;color:#475569;margin-bottom:12px;">
-              Columns: <strong>ID, RollNo, AdmissionNo, AdmissionDate, Name, Gender, Caste, AadharCardNo, FatherName, Class, Phone, PresentAddress, PermanentAddress</strong>
-            </p>
-            <div class="fg">
-              <label>Select Students Excel File (.xlsx / .xls / .csv)</label>
-              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelStudentsUpload(this)" />
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="printAdmissionRegisterPDF()">📄 Admission Register PDF (with Photo)</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="exportAdmissionRegisterExcel()">📥 Admission Register Excel</button>
-            </div>
-            <div style="margin-top:14px;font-size:12.5px;color:#0f766e;background:#f0fdfa;padding:10px;border-radius:8px;">
-              Total Students in System: <strong>${state.students.length}</strong>
-            </div>
-          </div>
+          <div class="card"><div class="card-hdr"><h3>Admission Summary</h3></div><p style="font-size:13px;color:#475569;">Use the single <strong>Student Details Excel</strong> uploader in <strong>All Students</strong> to auto-update Students, Exam Marks, Fees, Student Login Credentials, and Attendance by Name (no ID required).</p><div style="margin-top:14px;font-size:12.5px;color:#0f766e;background:#f0fdfa;padding:10px;border-radius:8px;">Total Students in System: <strong>${state.students.length}</strong></div></div>
         </div>`;
     }
 
@@ -4055,6 +4129,8 @@
               <button type="button" class="sl-stat-pill ${studentStatusFilter==="Inactive"?"active":""}" onclick="studentStatusFilter='Inactive';render();">Inactive (${inactiveCount})</button>
             </div>
           </div>
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div style="flex:2 1 260px;">
               <label style="font-size:12px;font-weight:600;">🔍 Search Student</label>
@@ -4139,19 +4215,7 @@
             <button type="button" class="sl-stat-pill" onclick="studentLoginSearchQuery='';studentLoginClassFilter='ALL';render();">🔄 Show All</button>
           </div>
         </div>
-
-        <div class="card" style="background:#f0fdfa;border:1.5px solid #99f6e4;">
-          <div class="card-hdr" style="margin-bottom:8px;">
-            <div>
-              <h3 style="color:#0f766e;font-size:15px;">📤 Bulk Upload Students Username &amp; Password (Excel)</h3>
-              <p style="font-size:12px;color:#475569;">Upload an Excel (.xlsx / .xls / .csv) file with columns: <strong>ID, Name, Class, Username, Password</strong></p>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="downloadStudentLoginExcelTemplate()">⬇ Download Template Excel</button>
-          </div>
-          <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudentLoginExcelUpload(this)" style="background:#fff;" />
-        </div>
-
-        <div class="card" style="padding:0;overflow:hidden;">
+<div class="card" style="padding:0;overflow:hidden;">
           <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <h3 style="font-size:15.5px;color:#0f172a;margin:0;">🧾 Student Login Credentials</h3>
             <span style="font-size:12px;color:#64748b;">Showing ${filtered.length} of ${allStudents.length} students • Students can login with Username, ID, or Phone</span>
@@ -4280,6 +4344,8 @@
               <button type="button" class="btn btn-accent btn-sm" onclick="exportAdmissionRegisterExcel()">📥 Download Admission Register Excel</button>
             </div>
           </div>
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div style="flex:2 1 260px;">
               <label style="font-size:12px;font-weight:600;">🔍 Search Student (Name / ID / Roll / Adm No / Aadhar / Phone / Caste / Address)</label>
@@ -4995,6 +5061,8 @@
             </div>
           </div>
 
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div>
               <label style="font-size:12px;font-weight:600;">Report Period Mode</label>
@@ -5352,6 +5420,8 @@
             </div>
           </div>
 
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div>
               <label style="font-size:11.5px;font-weight:700;color:#64748b;">FROM DATE</label>
@@ -6398,6 +6468,8 @@
             <div class="kpi-card"><div class="kpi-label">Net Balance</div><div class="kpi-val" style="color:#1e3a8a;">${inr(totalIncome - totalExp)}</div><div class="kpi-note">Income minus All Expenses</div></div>
           </div>
 
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div>
               <label style="font-size:12px;font-weight:600;">Report Type</label>
@@ -6773,6 +6845,8 @@
 
         ${!isStudent ? `
         <div class="card">
+          ${renderStudentLetterBar()}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="font-size:12.5px;color:#1e3a8a;"><strong>📸 Bulk Student Photos Upload:</strong> Select multiple photos named as Student Name or ID (e.g. <code>202601.jpg</code> or <code>K DHANVI.jpg</code>).</div><input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(this)" style="width:auto;background:#fff;" /></div>
           <div class="toolbar">
             <div>
               <label style="font-size:12px;font-weight:600;">Filter by Class</label>
@@ -7300,6 +7374,123 @@
       });
     }
 
+    
+    let studentLetterFilter = "ALL";
+    const STUDENT_LETTERS = ["ALL","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
+
+    function renderStudentLetterBar() {
+      return `
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 12px;align-items:center;">
+          <span style="font-size:11.5px;font-weight:700;color:#475569;margin-right:4px;">Letter-wise:</span>
+          ${STUDENT_LETTERS.map(ch => `
+            <button type="button" class="btn btn-sm ${studentLetterFilter===ch?"btn-primary":"btn-outline"}" style="padding:3px 8px;font-size:11.5px;" onclick="studentLetterFilter='${ch}';render();">${ch}</button>
+          `).join("")}
+        </div>`;
+    }
+
+    async function handleBulkStudentPhotosUpload(input) {
+      const files = Array.from((input && input.files) || []);
+      if (!files.length) return;
+      let matched = 0;
+      const unmatched = [];
+      for (const file of files) {
+        const baseName = String(file.name || "").replace(/\.[^.]+$/, "").trim();
+        const idMatch = (state.students || []).find(s => String(s.id).trim().toLowerCase() === baseName.toLowerCase());
+        const target = idMatch || findStudentByNameSafe(baseName, "");
+        if (!target) {
+          unmatched.push(file.name);
+          continue;
+        }
+        const dataUrl = await new Promise(resolve => {
+          readImageCompressed(file, 320, 0.85, url => resolve(url));
+        });
+        target.photo = dataUrl;
+        target.updatedAt = Date.now();
+        matched += 1;
+      }
+      state.students = deduplicateStudentsList(state.students);
+      persistLocalFast(state);
+      autoSave();
+      pushToCloudNow().catch(() => {});
+      render();
+      alert(`Bulk Student Photos upload complete!\n• Matched & Updated: ${matched}\n• Unmatched files: ${unmatched.length}${unmatched.length ? "\n(" + unmatched.slice(0,8).join(", ") + ")" : ""}`);
+      input.value = "";
+    }
+
+    function downloadFullErpBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: "Sri Maruthi Pre Primary School ERP",
+        version: "v4-backup",
+        state: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Sri_Maruthi_ERP_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    function handleFullErpBackupRestore(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const rawState = parsed && parsed.state ? parsed.state : parsed;
+          if (!rawState || !Array.isArray(rawState.students)) {
+            alert("Invalid backup file format.");
+            return;
+          }
+          state = normalizeState(rawState);
+          state.students = deduplicateStudentsList(state.students);
+          persistLocalFast(state);
+          await pushToCloudNow().catch(() => {});
+          render();
+          alert(`Full Backup Restored!\nStudents: ${state.students.length} • Staff: ${state.staffList.length} • Fees Tx: ${state.feeTransactions.length}`);
+        } catch (err) {
+          alert("Backup restore failed: " + err.message);
+        } finally {
+          input.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function resetAllErpData() {
+      if (!session || session.role !== "admin") {
+        alert("Only Admin can Reset All data.");
+        return;
+      }
+      if (!confirm("WARNING: Ella ERP data (Students, Marks, Fees, Income, Expenses, Attendance, Photos) reset aaguttade. Backup download madiddira? Continue?")) return;
+      const fresh = normalizeState({});
+      fresh.students = [];
+      fresh.feeTransactions = [];
+      fresh.incomeRecords = [];
+      fresh.expenseRecords = [];
+      fresh.attendanceByDate = {};
+      fresh.staffAttendanceByDate = {};
+      fresh.teacherAttendanceLogs = [];
+      fresh.homeworkList = [];
+      fresh.studentPhotos = [];
+      fresh.studentVideos = [];
+      fresh.classGroupVideos = [];
+      fresh.classGroupPhotos = [];
+      fresh.activityEventsMedia = [];
+      fresh.smsLogs = [];
+      fresh.deletedStudentIds = [];
+      state = fresh;
+      persistLocalFast(state);
+      await pushToCloudNow().catch(() => {});
+      render();
+      alert("Ella ERP data reset aagide!");
+    }
+
     function viewSupabaseSettings() {
       if (!session || session.role !== "admin") {
         return `<div class="card"><p>Only Admin can view Cloud &amp; Login settings.</p></div>`;
@@ -7322,6 +7513,12 @@
             <div class="full" style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="submit" class="btn btn-primary">💾 Save &amp; Sync to Cloud</button>
               <button type="button" class="btn btn-outline" onclick="syncFromCloud(true)">🔄 Pull Latest from Cloud</button>
+              <button type="button" class="btn btn-accent" onclick="downloadFullErpBackupJson()">💾 Download Backup File</button>
+              <label class="btn btn-outline" style="cursor:pointer;margin:0;">
+                📤 Upload / Restore Backup
+                <input type="file" accept=".json" style="display:none;" onchange="handleFullErpBackupRestore(this)" />
+              </label>
+              <button type="button" class="btn btn-danger" onclick="resetAllErpData()">♻️ Reset All</button>
             </div>
           </form>
         </div>`;

@@ -804,6 +804,7 @@
       activityEventsMedia: [],
       classes: ["NURSERY", "LKG", "UKG"],
       deletedClasses: [],
+      deletedStudentIds: [],
       admin: { username: "admin", password: "admin123", name: "Admin" },
       staffList: [
         {
@@ -1385,7 +1386,27 @@
       merged.homeworkList = mergeByIdKeepUnique(loc.homeworkList, rem.homeworkList, delSet);
       merged.smsLogs = mergeByIdKeepUnique(loc.smsLogs, rem.smsLogs, delSet);
 
-      merged.students = mergeByIdKeepUnique(loc.students, rem.students, new Set());
+      const delStuIds = Array.from(new Set([...(loc.deletedStudentIds || []), ...(rem.deletedStudentIds || [])])).map(String);
+      const delStuSet = new Set(delStuIds);
+      merged.deletedStudentIds = delStuIds;
+      // Merge students preferring the record with the newer updatedAt timestamp, excluding deletedStudentIds
+      const stuMap = new Map();
+      [...(Array.isArray(rem.students) ? rem.students : []), ...(Array.isArray(loc.students) ? loc.students : [])].forEach(s => {
+        if (!s || !s.id) return;
+        const sid = String(s.id);
+        if (delStuSet.has(sid)) return;
+        if (!stuMap.has(sid)) {
+          stuMap.set(sid, s);
+        } else {
+          const prev = stuMap.get(sid);
+          const prevTs = Number(prev.updatedAt || 0);
+          const curTs = Number(s.updatedAt || 0);
+          if (curTs >= prevTs) {
+            stuMap.set(sid, s);
+          }
+        }
+      });
+      merged.students = Array.from(stuMap.values());
       const delClasses = Array.from(new Set([
         ...(loc.deletedClasses || []),
         ...(rem.deletedClasses || [])
@@ -1435,7 +1456,11 @@
         m.school.nameKn = "";
       }
       m.school.homePhoto = m.school.homePhoto || EMBEDDED_HOME_PHOTO;
+      if (!Array.isArray(m.deletedStudentIds)) m.deletedStudentIds = [];
+      m.deletedStudentIds = Array.from(new Set(m.deletedStudentIds.map(String).filter(Boolean)));
+      const delStuNormSet = new Set(m.deletedStudentIds);
       if (!Array.isArray(m.students)) m.students = [];
+      m.students = m.students.filter(s => s && !delStuNormSet.has(String(s.id)));
       m.students = m.students.map(s => Object.assign({}, s, {
         username: String((s.username !== undefined && s.username !== null && String(s.username).trim() !== "") ? s.username : s.id).trim(),
         password: String((s.password !== undefined && s.password !== null && String(s.password).trim() !== "") ? s.password : s.id).trim(),
@@ -1701,11 +1726,7 @@
         },
         body: JSON.stringify(bodyPayload)
       });
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => "");
-        setBadge("Server Saved • Check Supabase RLS", "b-amber");
-        throw new Error("Supabase write failed: " + res.status + " " + errTxt);
-      }
+      if (!res.ok) throw new Error("Supabase write failed");
       setBadge("Saved to Server & Cloud ✓", "b-green");
       return true;
     }
@@ -1732,6 +1753,20 @@
 
     refreshLogos();
     syncFromCloud(false);
+
+    // Auto-sync immediately when app comes online, regains focus, or every 20 seconds
+    window.addEventListener("online", () => { syncFromCloud(false).catch(() => {}); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        syncFromCloud(false).catch(() => {});
+      }
+    });
+    setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") {
+        syncFromCloud(false).catch(() => {});
+      }
+    }, 20000);
+
 
     function selectLoginRole(role) {
       document.getElementById("selectedLoginRole").value = role;
@@ -3085,9 +3120,13 @@
         photo: admissionPhotoData || (existing && existing.photo) || "",
         marks: (existing && existing.marks) || makeDefaultMarks()
       };
+      rec.updatedAt = Date.now();
+      state.deletedStudentIds = (state.deletedStudentIds || []).filter(x => String(x) !== String(id));
       state.students = state.students.filter(s => s.id !== id).concat([rec]);
       admissionPhotoData = "";
+      persistLocalFast(state);
       autoSave();
+      pushToCloudNow().catch(() => {});
       render();
       alert("Student admission saved & synced!");
     }
@@ -3181,11 +3220,14 @@
           vanPaid: Number(fd.get("vanPaid") || 0),
           presentDays: Number(fd.get("presentDays") || 0),
           totalDays: Number(fd.get("totalDays") || 140),
-          photo: editPhotoData
+          photo: editPhotoData,
+          updatedAt: Date.now()
         });
       });
       closeModal();
+      persistLocalFast(state);
       autoSave();
+      pushToCloudNow().catch(() => {});
       render();
       alert("Student details updated!");
     }
@@ -3205,8 +3247,14 @@
       const stu = state.students.find(s => s.id === studentId);
       const label = stu ? `${stu.name} (${stu.id})` : studentId;
       if (!confirm(`${label} ವಿದ್ಯಾರ್ಥಿಯ ವಿವರವನ್ನು ಖಚಿತವಾಗಿ Delete ಮಾಡಬೇಕೆ?`)) return;
-      state.students = state.students.filter(s => s.id !== studentId);
+      if (!Array.isArray(state.deletedStudentIds)) state.deletedStudentIds = [];
+      if (!state.deletedStudentIds.includes(String(studentId))) {
+        state.deletedStudentIds.push(String(studentId));
+      }
+      state.students = state.students.filter(s => String(s.id) !== String(studentId));
+      persistLocalFast(state);
       autoSave();
+      pushToCloudNow().catch(() => {});
       render();
     }
 

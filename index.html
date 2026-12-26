@@ -757,10 +757,6 @@
           expenses: false,
           bills: false,
           dailyreport: false,
-          income: false,
-          expenses: false,
-          bills: false,
-          dailyreport: false,
           reminders: true,
           media: true,
           homework: true,
@@ -1841,14 +1837,13 @@
         const map = state.adminControls.teacherTabs || {};
         const ac = state.adminControls || {};
         return TABS_META.filter(t => {
-          if (["supabase", "permissions", "classes", "examtypes", "income", "expenses", "bills", "dailyreport"].includes(t.id)) {
-            if (t.id === "income" && ac.teacherCanViewIncome === true) return true;
-            if (t.id === "expenses" && ac.teacherCanViewExpenses === true) return true;
-            if (t.id === "bills" && ac.teacherCanViewBills === true) return true;
-            if (t.id === "dailyreport" && ac.teacherCanViewDailyReport === true) return true;
+          if (["supabase", "permissions", "classes", "examtypes", "income", "expenses", "bills", "dailyreport", "allreports"].includes(t.id)) {
             return false;
           }
-          if (t.id === "fees" && ac.teacherCanEnterFees === false) return false;
+          if (t.id === "fees") {
+            if (map.fees === false && ac.teacherCanEnterFees !== true) return false;
+            return true;
+          }
           return map[t.id] !== false;
         });
       }
@@ -2168,12 +2163,14 @@
 
     function updateStudentTopbarButtons() {
       const isStudent = !!(session && session.role === "student");
+      const isTeacher = !!(session && session.role === "teacher");
+      const hideFinanceExports = isStudent || isTeacher;
       const exBtn = document.getElementById("topExcelBtn");
       const pdfBtn = document.getElementById("topIncExpPdfBtn");
       const attBtn = document.getElementById("topStuAttPdfBtn");
       const resBtn = document.getElementById("topStuResPdfBtn");
-      if (exBtn) exBtn.classList.toggle("hidden", isStudent);
-      if (pdfBtn) pdfBtn.classList.toggle("hidden", isStudent);
+      if (exBtn) exBtn.classList.toggle("hidden", hideFinanceExports);
+      if (pdfBtn) pdfBtn.classList.toggle("hidden", hideFinanceExports);
       if (attBtn) attBtn.classList.toggle("hidden", !isStudent);
       if (resBtn) resBtn.classList.toggle("hidden", !isStudent);
     }
@@ -2455,6 +2452,9 @@
       if (!session || session.role !== "admin") return;
       if (roleGroup === "teacher") {
         state.adminControls.teacherTabs[tabId] = !!checked;
+        if (tabId === "fees") {
+          state.adminControls.teacherCanEnterFees = !!checked;
+        }
       } else {
         state.adminControls.studentTabs[tabId] = !!checked;
       }
@@ -2924,7 +2924,7 @@
           <img src="${homeImg}" class="home-hero-photo" alt="School Home Photo" onerror="this.style.display='none'" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${!isStudent ? `<button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees, Income, Expenses &amp; Bills</button>` : ""}
-            ${!isStudent ? `<button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>` : ""}
+            ${isAdmin ? `<button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">📝 Exam Type (Create / Edit / Delete)</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
             <button class="btn btn-outline btn-sm" onclick="switchTab('attendance')">✅ Attendance &amp; Report</button>
@@ -6128,7 +6128,7 @@
       if (isStudent && state.adminControls.studentCanViewFees === false) {
         return `<div class="card"><p style="color:#dc2626;font-weight:600;">Fee details are currently hidden by Admin permission.</p></div>`;
       }
-      if (isTeacher && state.adminControls.teacherCanEnterFees === false) {
+      if (isTeacher && state.adminControls.teacherCanEnterFees === false && (state.adminControls.teacherTabs || {}).fees === false) {
         return `<div class="card"><p style="color:#dc2626;font-weight:600;">Teacher Fees Entry is currently disabled by Admin.</p></div>`;
       }
 
@@ -6863,6 +6863,10 @@
     }
 
     function printAllIncomeExpensePDF(presetType="ALL", presetCat="ALL") {
+      if (session && session.role !== "admin") {
+        alert("Income & Expense PDF is restricted to Admin only.");
+        return;
+      }
       const prevType = reportTypeFilter;
       const prevCat = reportCategoryFilter;
       if (presetType) reportTypeFilter = presetType;

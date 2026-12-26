@@ -684,7 +684,10 @@
       { id: "students", label: "🎓 Students" },
       { id: "staff", label: "👩‍🏫 Staff & Photo" },
       { id: "attendance", label: "✅ Attendance & Report" },
-      { id: "fees", label: "💳 Fees, Income, Expenses & Bills" },
+      { id: "fees", label: "💳 Fees" },
+      { id: "income", label: "💰 Income" },
+      { id: "expenses", label: "💸 Expenses" },
+      { id: "bills", label: "🧾 Bills" },
       { id: "reminders", label: "🔔 Fees Reminders & SMS" },
       { id: "media", label: "📸 Photos & Class Videos" },
       { id: "homework", label: "📚 Homework & Text SMS" },
@@ -749,6 +752,9 @@
           staff: false,
           attendance: true,
           fees: true,
+          income: true,
+          expenses: true,
+          bills: true,
           reminders: true,
           media: true,
           homework: true,
@@ -766,6 +772,9 @@
           staff: false,
           attendance: true,
           fees: true,
+          income: false,
+          expenses: false,
+          bills: false,
           reminders: false,
           media: true,
           homework: true,
@@ -2135,12 +2144,13 @@
 
     function updateStudentTopbarButtons() {
       const isStudent = !!(session && session.role === "student");
+      const isTeacher = !!(session && session.role === "teacher");
       const exBtn = document.getElementById("topExcelBtn");
       const pdfBtn = document.getElementById("topIncExpPdfBtn");
       const attBtn = document.getElementById("topStuAttPdfBtn");
       const resBtn = document.getElementById("topStuResPdfBtn");
-      if (exBtn) exBtn.classList.toggle("hidden", isStudent);
-      if (pdfBtn) pdfBtn.classList.toggle("hidden", isStudent);
+      if (exBtn) exBtn.classList.toggle("hidden", isStudent || isTeacher);
+      if (pdfBtn) pdfBtn.classList.toggle("hidden", isStudent || isTeacher);
       if (attBtn) attBtn.classList.toggle("hidden", !isStudent);
       if (resBtn) resBtn.classList.toggle("hidden", !isStudent);
     }
@@ -2251,7 +2261,10 @@
       else if (currentTab === "studentlogin") { currentTab = "students"; studentsSubTab = "login"; el.innerHTML = viewStudentsHub(); }
       else if (currentTab === "staff") el.innerHTML = viewStaff();
       else if (currentTab === "attendance") el.innerHTML = viewAttendanceAndReport();
-      else if (currentTab === "fees") el.innerHTML = viewFeesIncomeExpensesAndBills();
+      else if (currentTab === "fees") el.innerHTML = viewFeesTab();
+      else if (currentTab === "income") el.innerHTML = viewIncomeTab();
+      else if (currentTab === "expenses") el.innerHTML = viewExpensesTab();
+      else if (currentTab === "bills") el.innerHTML = viewBillsTab();
       else if (currentTab === "reminders") el.innerHTML = viewReminders();
       else if (currentTab === "media") el.innerHTML = viewPhotosAndClassVideos();
       else if (currentTab === "homework") el.innerHTML = viewHomework();
@@ -2872,7 +2885,10 @@
           </div>
           <img src="${homeImg}" class="home-hero-photo" alt="School Home Photo" onerror="this.style.display='none'" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${!isStudent ? `<button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees, Income, Expenses &amp; Bills</button>` : ""}
+            ${!isStudent ? `<button class="btn btn-primary btn-sm" onclick="switchTab('fees')">💳 Fees</button>` : ""}
+            ${!isStudent ? `<button class="btn btn-accent btn-sm" onclick="switchTab('income')">💰 Income</button>` : ""}
+            ${!isStudent ? `<button class="btn btn-danger btn-sm" onclick="switchTab('expenses')">💸 Expenses</button>` : ""}
+            ${!isStudent ? `<button class="btn btn-outline btn-sm" onclick="switchTab('bills')">🧾 Bills</button>` : ""}
             ${!isStudent ? `<button class="btn btn-accent btn-sm" onclick="switchTab('allreports')">📑 All Income &amp; Expense Reports PDF</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('examtypes')">📝 Exam Type (Create / Edit / Delete)</button>` : ""}
             ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="switchTab('permissions')">🎛️ Admin Show/Hide Control</button>` : ""}
@@ -6060,6 +6076,393 @@
       else state.expenseRecords = state.expenseRecords.filter(x => x.id !== id);
       autoSave();
       render();
+    }
+
+    
+    function viewFeesTab() {
+      const isStudent = session && session.role === "student";
+      const isTeacher = session && session.role === "teacher";
+      const isAdmin = session && session.role === "admin";
+      const allowDel = canDeleteCurrentRole();
+      if (isStudent && state.adminControls.studentCanViewFees === false) {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Fee details are currently hidden by Admin permission.</p></div>`;
+      }
+      const visibleStudents = getStudentsForCurrentRole();
+      const stuOptions = visibleStudents.map(s => `<option value="${s.id}">${s.id} — ${s.name} (${s.className})</option>`).join("");
+      const filteredStudents = isStudent
+        ? visibleStudents
+        : (feeStudentFilter === "ALL" ? visibleStudents : visibleStudents.filter(s => s.id === feeStudentFilter));
+
+      if (!individualFeeStudentId || !filteredStudents.some(s => s.id === individualFeeStudentId)) {
+        individualFeeStudentId = filteredStudents[0] ? filteredStudents[0].id : "";
+      }
+      const singleStu = filteredStudents.find(s => s.id === individualFeeStudentId) || filteredStudents[0];
+
+      const totalSchoolFee = state.students.reduce((a,s)=>a+Number(s.totalFee||0),0);
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const totalVanFee = state.students.reduce((a,s)=>a+Number(s.vanFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const totalDue = Math.max(0, totalSchoolFee - paidSchoolFee) + Math.max(0, totalVanFee - paidVanFee);
+      const pendingConfirmations = state.feeTransactions.filter(t => t.adminStatus !== "Confirmed").length;
+
+      return `
+        ${(!isStudent && !isTeacher) ? `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">School Fee Collected</div><div class="kpi-val" style="color:#0d9488;">${inr(paidSchoolFee)}</div><div class="kpi-note">Total: ${inr(totalSchoolFee)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Van Fee Collected</div><div class="kpi-val" style="color:#0d9488;">${inr(paidVanFee)}</div><div class="kpi-note">Total: ${inr(totalVanFee)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Pending Due</div><div class="kpi-val" style="color:#dc2626;">${inr(totalDue)}</div><div class="kpi-note">School + Van Fee Due</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pending Confirmations</div><div class="kpi-val" style="color:#1e3a8a;">${pendingConfirmations}</div><div class="kpi-note">Teacher Fee Entries</div></div>
+        </div>
+
+        ` : ""}
+        ${!isStudent ? `
+        <div class="card">
+          <div class="card-hdr"><h3>💳 Collect Student Fee &amp; Upload Bill</h3></div>
+          <form onsubmit="recordFeePayment(event)" class="form-grid">
+            <div class="fg"><label>Student *</label><select name="studentId">${stuOptions}</select></div>
+            <div class="fg"><label>Fee Type</label><select name="category"><option value="School Fee">School Fee</option><option value="Van Fee">Van Fee</option></select></div>
+            <div class="fg"><label>Amount Paid (₹) *</label><input type="number" name="amount" min="1" required /></div>
+            <div class="fg"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+            <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
+            <div class="fg"><label>Notes</label><input name="notes" placeholder="e.g. Term 1 / Van fee" /></div>
+            <div class="fg full">
+              <label>Upload Fee Bill (JPG / PNG / PDF)</label>
+              <div class="bill-upload-zone">
+                <input type="file" accept="image/*,.pdf" onchange="handleBillFileUpload(this, 'fee')" />
+                <div id="feeBillPreviewWrap">${renderBillPreviewHtml(pendingFeeBill, "feeBillPreviewBox", "clearPendingFeeBill")}</div>
+              </div>
+            </div>
+            <div class="full"><button type="submit" class="btn btn-primary" style="width:100%;">Generate Receipt &amp; Sync</button></div>
+          </form>
+        </div>` : ""}
+
+        ${!isTeacher ? `
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Individual Student Fee Status &amp; Due Report</h3>
+            ${!isStudent ? `
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:12px;font-weight:600;">Select Student:</label>
+              <select style="width:auto;" onchange="feeStudentFilter=this.value;individualFeeStudentId=this.value;render();">
+                <option value="ALL" ${feeStudentFilter==="ALL"?"selected":""}>All Students (${visibleStudents.length})</option>
+                ${stuOptions}
+              </select>
+            </div>` : ""}
+          </div>
+
+          ${singleStu ? `
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div>
+                <strong>Individual Fee Card: ${singleStu.name}</strong> (${singleStu.id} • Class: ${singleStu.className})
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openReceiptModal('${singleStu.id}')">🧾 Print Individual Fee Receipt</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Fee Head</th><th>Total Fee</th><th>Paid Amount</th><th>Pending Due</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>School Fee</strong></td>
+                    <td>${inr(singleStu.totalFee)}</td>
+                    <td style="color:#0d9488;"><strong>${inr(singleStu.paidFee)}</strong></td>
+                    <td style="color:#dc2626;"><strong>${inr(Math.max(0, Number(singleStu.totalFee||0) - Number(singleStu.paidFee||0)))}</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Van Fee</strong></td>
+                    <td>${inr(singleStu.vanFee)}</td>
+                    <td style="color:#0d9488;"><strong>${inr(singleStu.vanPaid)}</strong></td>
+                    <td style="color:#dc2626;"><strong>${inr(Math.max(0, Number(singleStu.vanFee||0) - Number(singleStu.vanPaid||0)))}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>` : ""}
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Class</th><th>School Fee (Paid / Total)</th><th>School Due</th><th>Van Fee (Paid / Total)</th><th>Van Due</th><th>Total Due</th><th>Receipt</th></tr></thead>
+              <tbody>
+                ${filteredStudents.map(s => {
+                  const sDue = Math.max(0, Number(s.totalFee||0) - Number(s.paidFee||0));
+                  const vDue = Math.max(0, Number(s.vanFee||0) - Number(s.vanPaid||0));
+                  return `<tr>
+                    <td><strong>${s.name}</strong> (${s.id})</td>
+                    <td>${s.className}</td>
+                    <td>${inr(s.paidFee)} / ${inr(s.totalFee)}</td>
+                    <td style="color:#dc2626;"><strong>${inr(sDue)}</strong></td>
+                    <td>${inr(s.vanPaid)} / ${inr(s.vanFee)}</td>
+                    <td style="color:#dc2626;"><strong>${inr(vDue)}</strong></td>
+                    <td><strong>${inr(sDue + vDue)}</strong></td>
+                    <td><button class="btn btn-outline btn-sm" onclick="openReceiptModal('${s.id}')">🧾 Receipt</button></td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ` : ""}
+
+        ${!isStudent ? `
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Fee Receipts History (${state.feeTransactions.length})</h3>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('bills')">🧾 View All Bills</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Receipt No</th><th>Category &amp; Student</th><th>Amount</th><th>Date &amp; Mode</th><th>Bill</th><th>Admin Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.feeTransactions.map(t => {
+                  const stu = state.students.find(s => s.id === t.studentId);
+                  const confirmed = t.adminStatus === "Confirmed";
+                  return `<tr>
+                    <td><strong>${t.receiptNo}</strong></td>
+                    <td><strong>${t.category}</strong> — ${stu ? stu.name : t.studentId}<br><span style="font-size:11.5px;color:#64748b;">By: ${t.collectedBy || "Admin"}</span></td>
+                    <td><strong style="color:#0d9488;">${inr(t.amount)}</strong></td>
+                    <td>${t.date} (${t.mode})</td>
+                    <td>${t.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.receiptNo}')">👁 View Bill</button>` : `<span style="font-size:11.5px;color:#94a3b8;">No Bill</span>`}</td>
+                    <td><span class="badge ${confirmed ? "b-green" : "b-amber"}">${t.adminStatus || "Confirmed"}</span></td>
+                    <td style="white-space:nowrap;">
+                      ${isAdmin && !confirmed ? `<button class="btn btn-accent btn-sm" onclick="confirmFeeTxByAdmin('${t.receiptNo}')">✓ Confirm</button>` : ""}
+                      <button class="btn btn-outline btn-sm" onclick="openEditFeeTxModal('${t.receiptNo}')">✏️ Edit</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteFeeTx('${t.receiptNo}')">🗑 Delete</button>` : ""}
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ""}`;
+    }
+
+    function viewIncomeTab() {
+      const isStudent = session && session.role === "student";
+      const allowDel = canDeleteCurrentRole();
+      if (isStudent) {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Income section is restricted to Admin &amp; Teacher.</p></div>`;
+      }
+      const paidSchoolFee = state.students.reduce((a,s)=>a+Number(s.paidFee||0),0);
+      const paidVanFee = state.students.reduce((a,s)=>a+Number(s.vanPaid||0),0);
+      const otherIncome = state.incomeRecords.reduce((a,x)=>a+Number(x.amount||0),0);
+      const totalIncome = paidSchoolFee + paidVanFee + otherIncome;
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total All Income</div><div class="kpi-val" style="color:#0d9488;">${inr(totalIncome)}</div><div class="kpi-note">Fees + Other Income</div></div>
+          <div class="kpi-card"><div class="kpi-label">School Fee Income</div><div class="kpi-val" style="color:#1e3a8a;">${inr(paidSchoolFee)}</div><div class="kpi-note">Collected from students</div></div>
+          <div class="kpi-card"><div class="kpi-label">Van Fee Income</div><div class="kpi-val" style="color:#1e3a8a;">${inr(paidVanFee)}</div><div class="kpi-note">Transport fees</div></div>
+          <div class="kpi-card"><div class="kpi-label">Other Income</div><div class="kpi-val" style="color:#0d9488;">${inr(otherIncome)}</div><div class="kpi-note">${state.incomeRecords.length} entries</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h3>💰 Add Income &amp; Upload Bill</h3></div>
+          <form onsubmit="addIncomeEntry(event)" class="form-grid">
+            <div class="fg"><label>Income Category</label>
+              <select name="category">
+                <option value="Admission / Misc Income">Admission / Misc Income</option>
+                <option value="Grant / Donation">Grant / Donation</option>
+                <option value="Books / Uniform Sales">Books / Uniform Sales</option>
+                <option value="Other Income">Other Income</option>
+              </select>
+            </div>
+            <div class="fg"><label>Income Title / Particulars *</label><input name="title" placeholder="e.g. Activity / Kit / Grant" required /></div>
+            <div class="fg"><label>Received From</label><input name="party" placeholder="Name / Source" /></div>
+            <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+            <div class="fg"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+            <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
+            <div class="fg full">
+              <label>Upload Income Bill (JPG / PNG / PDF)</label>
+              <div class="bill-upload-zone">
+                <input type="file" accept="image/*,.pdf" onchange="handleBillFileUpload(this, 'income')" />
+                <div id="incomeBillPreviewWrap">${renderBillPreviewHtml(pendingIncomeBill, "incomeBillPreviewBox", "clearPendingIncomeBill")}</div>
+              </div>
+            </div>
+            <div class="full"><button type="submit" class="btn btn-accent" style="width:100%;">Save Income &amp; Bill</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Income Records History (${state.incomeRecords.length})</h3>
+            <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF('INCOME','ALL')">📄 All Income PDF</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Category &amp; Particulars</th><th>Received From</th><th>Amount</th><th>Date &amp; Mode</th><th>Bill</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.incomeRecords.map(x => `
+                  <tr>
+                    <td><strong>${x.id}</strong></td>
+                    <td><span class="badge b-green">INCOME</span> <strong>${x.title}</strong> (${x.category})</td>
+                    <td>${x.party || "-"}</td>
+                    <td><strong style="color:#0d9488;">+${inr(x.amount)}</strong></td>
+                    <td>${x.date} (${x.mode})</td>
+                    <td>${x.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('income','${x.id}')">👁 View Bill</button>` : `<span style="font-size:11.5px;color:#94a3b8;">No Bill</span>`}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditIncomeModal('${x.id}')">✏️ Edit</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteLedgerEntry('income','${x.id}')">🗑 Delete</button>` : ""}
+                    </td>
+                  </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;padding:16px;color:#64748b;">No other income entries yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function viewExpensesTab() {
+      const isStudent = session && session.role === "student";
+      const allowDel = canDeleteCurrentRole();
+      if (isStudent) {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Expenses section is restricted to Admin &amp; Teacher.</p></div>`;
+      }
+      const totalSalary = state.expenseRecords.filter(e=>e.category==="Salary").reduce((a,e)=>a+Number(e.amount||0),0);
+      const totalRent = state.expenseRecords.filter(e=>e.category==="Rent").reduce((a,e)=>a+Number(e.amount||0),0);
+      const totalOtherExp = state.expenseRecords.filter(e=>e.category!=="Salary" && e.category!=="Rent").reduce((a,e)=>a+Number(e.amount||0),0);
+      const totalExpense = totalSalary + totalRent + totalOtherExp;
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total All Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(totalExpense)}</div><div class="kpi-note">${state.expenseRecords.length} entries</div></div>
+          <div class="kpi-card"><div class="kpi-label">Salary Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(totalSalary)}</div><div class="kpi-note">Staff salaries</div></div>
+          <div class="kpi-card"><div class="kpi-label">Rent Expenses</div><div class="kpi-val" style="color:#dc2626;">${inr(totalRent)}</div><div class="kpi-note">Building rent</div></div>
+          <div class="kpi-card"><div class="kpi-label">Other Expenses</div><div class="kpi-val" style="color:#d97706;">${inr(totalOtherExp)}</div><div class="kpi-note">Utilities &amp; stationery</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><h3>💸 Add Expense (Salary / Rent / Other Expenses) &amp; Upload Bill</h3></div>
+          <form onsubmit="addExpenseEntry(event)" class="form-grid">
+            <div class="fg"><label>Expense Category</label>
+              <select name="category">
+                <option value="Salary">Salary</option>
+                <option value="Rent">Rent</option>
+                <option value="Other Expenses">Other Expenses</option>
+              </select>
+            </div>
+            <div class="fg"><label>Expense Title *</label><input name="title" placeholder="e.g. Teacher Salary / Building Rent / Electricity" required /></div>
+            <div class="fg"><label>Paid To</label><input name="party" placeholder="Staff / Landlord / Vendor" /></div>
+            <div class="fg"><label>Amount (₹) *</label><input type="number" name="amount" min="1" required /></div>
+            <div class="fg"><label>Mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+            <div class="fg"><label>Date</label><input type="date" name="date" value="2026-12-12" /></div>
+            <div class="fg full">
+              <label>Upload Expense Bill (JPG / PNG / PDF)</label>
+              <div class="bill-upload-zone">
+                <input type="file" accept="image/*,.pdf" onchange="handleBillFileUpload(this, 'expense')" />
+                <div id="expenseBillPreviewWrap">${renderBillPreviewHtml(pendingExpenseBill, "expenseBillPreviewBox", "clearPendingExpenseBill")}</div>
+              </div>
+            </div>
+            <div class="full"><button type="submit" class="btn btn-danger" style="width:100%;">Save Expense &amp; Bill</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Expenses History (${state.expenseRecords.length})</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="printAllIncomeExpensePDF('EXPENSE','Salary')">📄 Salary PDF</button>
+              <button class="btn btn-outline btn-sm" onclick="printAllIncomeExpensePDF('EXPENSE','Rent')">📄 Rent PDF</button>
+              <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF('EXPENSE','ALL')">📄 All Expenses PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Category &amp; Particulars</th><th>Paid To</th><th>Amount</th><th>Date &amp; Mode</th><th>Bill</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.expenseRecords.map(e => `
+                  <tr>
+                    <td><strong>${e.id}</strong></td>
+                    <td><span class="badge b-red">EXPENSE</span> <strong>${e.title}</strong> (${e.category})</td>
+                    <td>${e.party || "-"}</td>
+                    <td><strong style="color:#dc2626;">-${inr(e.amount)}</strong></td>
+                    <td>${e.date} (${e.mode})</td>
+                    <td>${e.billData ? `<button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('expense','${e.id}')">👁 View Bill</button>` : `<span style="font-size:11.5px;color:#94a3b8;">No Bill</span>`}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${e.id}')">✏️ Edit</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteLedgerEntry('expense','${e.id}')">🗑 Delete</button>` : ""}
+                    </td>
+                  </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;padding:16px;color:#64748b;">No expense entries yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function viewBillsTab() {
+      const isStudent = session && session.role === "student";
+      const allowDel = canDeleteCurrentRole();
+      if (isStudent) {
+        return `<div class="card"><p style="color:#dc2626;font-weight:600;">Bills section is restricted to Admin &amp; Teacher.</p></div>`;
+      }
+      const feeBills = state.feeTransactions.filter(t => t.billData);
+      const incBills = state.incomeRecords.filter(x => x.billData);
+      const expBills = state.expenseRecords.filter(e => e.billData);
+      const totalBills = feeBills.length + incBills.length + expBills.length;
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total Uploaded Bills</div><div class="kpi-val" style="color:#1e3a8a;">${totalBills}</div><div class="kpi-note">Fees + Income + Expenses</div></div>
+          <div class="kpi-card"><div class="kpi-label">Fee Bills</div><div class="kpi-val" style="color:#0d9488;">${feeBills.length}</div><div class="kpi-note">Attached to receipts</div></div>
+          <div class="kpi-card"><div class="kpi-label">Income Bills</div><div class="kpi-val" style="color:#0d9488;">${incBills.length}</div><div class="kpi-note">Attached to income</div></div>
+          <div class="kpi-card"><div class="kpi-label">Expense Bills</div><div class="kpi-val" style="color:#dc2626;">${expBills.length}</div><div class="kpi-note">Attached to expenses</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>🧾 All Uploaded Bills (Fees, Income &amp; Expenses)</h3>
+            <button class="btn btn-primary btn-sm" onclick="printAllIncomeExpensePDF('ALL','ALL')">📄 Print Report with Bills</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ref ID</th><th>Section</th><th>Title / Particulars</th><th>Amount</th><th>Date</th><th>Bill File</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${feeBills.map(t => {
+                  const stu = state.students.find(s => s.id === t.studentId);
+                  return `<tr>
+                    <td><strong>${t.receiptNo}</strong></td>
+                    <td><span class="badge b-blue">FEE BILL</span></td>
+                    <td>${t.category} — ${stu ? stu.name : t.studentId}</td>
+                    <td><strong>${inr(t.amount)}</strong></td>
+                    <td>${t.date}</td>
+                    <td>${t.billName || "Bill"}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('fee','${t.receiptNo}')">👁 View Bill</button>
+                      <button class="btn btn-outline btn-sm" onclick="openEditFeeTxModal('${t.receiptNo}')">✏️ Edit</button>
+                      ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteFeeTx('${t.receiptNo}')">🗑 Delete</button>` : ""}
+                    </td>
+                  </tr>`;
+                }).join("")}
+                ${incBills.map(x => `<tr>
+                  <td><strong>${x.id}</strong></td>
+                  <td><span class="badge b-green">INCOME BILL</span></td>
+                  <td>${x.title} (${x.category})</td>
+                  <td><strong>+${inr(x.amount)}</strong></td>
+                  <td>${x.date}</td>
+                  <td>${x.billName || "Bill"}</td>
+                  <td style="white-space:nowrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('income','${x.id}')">👁 View Bill</button>
+                    <button class="btn btn-outline btn-sm" onclick="openEditIncomeModal('${x.id}')">✏️ Edit</button>
+                    ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteLedgerEntry('income','${x.id}')">🗑 Delete</button>` : ""}
+                  </td>
+                </tr>`).join("")}
+                ${expBills.map(e => `<tr>
+                  <td><strong>${e.id}</strong></td>
+                  <td><span class="badge b-red">EXPENSE BILL</span></td>
+                  <td>${e.title} (${e.category})</td>
+                  <td><strong>-${inr(e.amount)}</strong></td>
+                  <td>${e.date}</td>
+                  <td>${e.billName || "Bill"}</td>
+                  <td style="white-space:nowrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openBillPreviewModal('expense','${e.id}')">👁 View Bill</button>
+                    <button class="btn btn-outline btn-sm" onclick="openEditExpenseModal('${e.id}')">✏️ Edit</button>
+                    ${allowDel ? `<button class="btn btn-danger btn-sm" onclick="deleteLedgerEntry('expense','${e.id}')">🗑 Delete</button>` : ""}
+                  </td>
+                </tr>`).join("")}
+                ${totalBills === 0 ? `<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">No bills uploaded yet. Upload a bill inside Fees, Income, or Expenses tab.</td></tr>` : ""}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
     }
 
     function viewFeesIncomeExpensesAndBills() {

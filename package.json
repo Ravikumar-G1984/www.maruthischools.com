@@ -1,13 +1,14 @@
 {
-  "name": "sri-maruthi-school-erp",
+  "name": "sri-maruthi-erp-backend",
   "version": "1.0.0",
-  "description": "Sri Maruthi English Medium Pre Primary School ERP Online",
+  "description": "Node.js / Express backend for Sri Maruthi Pre Primary School ERP with Supabase",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
   }
 }

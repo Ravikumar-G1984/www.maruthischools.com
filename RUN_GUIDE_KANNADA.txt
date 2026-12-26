@@ -1,0 +1,7 @@
+Sri Maruthi ERP - Ready Package
+1. ZIP extract madid nantara folder olage hogi.
+2. .env file already ready ide (bekiddare SUPABASE_SECRET_KEY update madi).
+3. Node.js install agiddare:
+   - Windows: start.bat double click madi (athava terminal nalli: npm install && npm start)
+   - Linux/Mac: bash start.sh (athava terminal nalli: npm install && npm start)
+4. Browser nalli http://localhost:3000 open aguttade.

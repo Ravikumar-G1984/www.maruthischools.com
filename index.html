@@ -2267,6 +2267,21 @@
     }
 
     function render() {
+ction render() {
+  function render() {
+  if (typeof currentTab !== "undefined" && currentTab === "fees") {
+    const activeEl = document.activeElement;
+    const isTyping = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT" || activeEl.tagName === "TEXTAREA");
+    const feeAmt = document.querySelector('input[name="amount"]');
+    const feeNotes = document.querySelector('input[name="notes"]');
+    if (isTyping || (feeAmt && feeAmt.value !== "") || (feeNotes && feeNotes.value !== "") || window.pendingFeeBill) {
+      return;
+    }
+  }
+
+  updateStudentTopbarButtons();
+  buildSidebarNav();
+
       updateStudentTopbarButtons();
       buildSidebarNav();
       const el = document.getElementById("contentArea");

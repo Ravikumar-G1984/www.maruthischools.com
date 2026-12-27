@@ -1536,8 +1536,21 @@
     }
 
     async function syncFromCloud(showAlert=false) {
-      try {
-        const idbSaved = await loadStateIndexedDB();
+    // ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸಿಂಕ್ ಆಗುವಾಗ ಯೂಸರ್ ಏನಾದರೂ ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದರೆ ಅಥವಾ ಆಯ್ಕೆ ಮಾಡಿದ್ದರೆ ಸಿಂಕ್ ನಿಲ್ಲಿಸಿ
+    if (!showAlert) {
+        const activeTag = document.activeElement ? document.activeElement.tagName : "";
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+
+        const hasFilledField = Array.from(document.querySelectorAll("input, select, textarea")).some(
+            el => el.offsetParent !== null && el.value.trim() !== "" && el.type !== "hidden" && el.type !== "button" && el.type !== "submit" && !el.readOnly
+        );
+        if (hasFilledField) return;
+    }
+
+    try {
+        const idbSaved = await loadStateIndexedDB()
+
+
         if (idbSaved && idbSaved.students) {
           state = mergeStatesNonDestructive(idbSaved, state);
         }
